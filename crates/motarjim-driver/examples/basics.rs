@@ -1,13 +1,13 @@
 use std::sync::Arc;
 
 use motarjim_config::Config;
-use motarjim_driver::{CompileOptions, Compiler};
+use motarjim_driver::{CompileOptions, Compiler, Session};
 use motarjim_fs::VirtualFileSystem;
 
 fn main() {
     let config = Config::new();
     let fs = Arc::new(VirtualFileSystem::new());
-    let compiler = Compiler::new(config, fs);
+    let compiler = Compiler::with_session(Session::new(config, fs));
 
     let html = r#"<!DOCTYPE html>
 <html>

@@ -53,8 +53,7 @@ use motarjim_html::HtmlParser as NewHtmlParser;
 use motarjim_ir::IrBuilder;
 use motarjim_optimizer::{register_default_passes, PassManager};
 use motarjim_parser::CssParser;
-use motarjim_profiling::ProfilingSession;
-use motarjim_session::Session;
+pub use motarjim_session::{Session, SourceFile};
 
 #[cfg(feature = "plugin-system")]
 pub mod plugin;
@@ -171,9 +170,9 @@ impl std::fmt::Debug for Compiler {
 }
 
 impl Compiler {
-    /// Create a new compiler with the given configuration and filesystem.
+    /// Create a new compiler backed by the given [`Session`].
     #[must_use]
-    pub fn new(config: Config, fs: Arc<dyn FileSystem>) -> Self {
+    pub fn with_session(session: Session) -> Self {
         let mut pass_manager = PassManager::new();
         register_default_passes(&mut pass_manager);
 
@@ -183,13 +182,23 @@ impl Compiler {
         plugin::register_builtin_generators(&mut generator_registry);
 
         Self {
-            session: Session::new(config, fs),
+            session,
             pass_manager,
             #[cfg(feature = "events")]
             event_bus: event::EventBus::new(),
             #[cfg(feature = "plugin-system")]
             generator_registry,
         }
+    }
+
+    /// Create a new compiler with the given configuration and filesystem.
+    #[deprecated(
+        since = "0.2.0",
+        note = "Use `Compiler::with_session(Session::new(config, fs))` or `compile_with_session(&session, ...)` instead"
+    )]
+    #[must_use]
+    pub fn new(config: Config, fs: Arc<dyn FileSystem>) -> Self {
+        Self::with_session(Session::new(config, fs))
     }
 
     /// Compile an HTML/CSS input string.
@@ -201,13 +210,26 @@ impl Compiler {
         input: &str,
         options: &CompileOptions,
     ) -> Result<CompileResult, Vec<Diagnostic>> {
-        let mut profiling = ProfilingSession::new("compile");
+        self.compile_with_session(&self.session, input, options)
+    }
+
+    /// Compile an HTML/CSS input string using an explicit [`Session`].
+    ///
+    /// # Errors
+    /// Returns a vector of [`Diagnostic`]s if compilation fails.
+    pub fn compile_with_session(
+        &self,
+        session: &Session,
+        input: &str,
+        options: &CompileOptions,
+    ) -> Result<CompileResult, Vec<Diagnostic>> {
         let mut all_diagnostics: Vec<Diagnostic> = Vec::new();
+        let compile_start = std::time::Instant::now();
 
         // Check artifact cache for a previously compiled result.
-        if let Some(cache) = self.session.cache() {
+        if let Some(cache) = session.cache() {
             let input_hash = sha256(input.as_bytes());
-            let config_hash = sha256(format!("{:?}", self.session.config()).as_bytes());
+            let config_hash = sha256(format!("{:?}", session.config()).as_bytes());
             let key = CacheKey::new(
                 input_hash,
                 options.platform.to_string(),
@@ -231,7 +253,7 @@ impl Compiler {
         self.emit_event(event::CompilerEvent::BeforeParse {
             source: input.to_string(),
         });
-        let mut html_timer = profiling.start_phase("parse_html");
+        let mut html_timer = session.start_phase("parse_html");
         let (parse_result, html_diags) = NewHtmlParser::parse_with_diagnostics(input);
                 for diag in &html_diags {
                     all_diagnostics.push(Diagnostic::new(
@@ -264,10 +286,10 @@ impl Compiler {
         self.emit_event(event::CompilerEvent::AfterParse {
             result: Ok(ast.clone()),
         });
-        profiling.record_phase("parse_html", html_timer.stop());
+        session.record_phase("parse_html", html_timer.stop());
 
         #[cfg(feature = "cancellation")]
-        if self.session.is_cancelled() {
+        if session.is_cancelled() {
             return Err(vec![Diagnostic::new(
                 Severity::Error,
                 DiagnosticCode::new(700, "Compilation cancelled"),
@@ -276,7 +298,7 @@ impl Compiler {
         }
 
         // Phase 2: Parse CSS from <style> tags
-        let mut css_timer = profiling.start_phase("parse_css");
+        let mut css_timer = session.start_phase("parse_css");
         let css_source = extract_css_from_tree(&tree_doc);
         let stylesheet = css_source.as_ref().and_then(|css_text| {
             let css_parser = CssParser::new(css_text);
@@ -298,10 +320,10 @@ impl Compiler {
                 }
             }
         });
-        profiling.record_phase("parse_css", css_timer.stop());
+        session.record_phase("parse_css", css_timer.stop());
 
         #[cfg(feature = "cancellation")]
-        if self.session.is_cancelled() {
+        if session.is_cancelled() {
             return Err(vec![Diagnostic::new(
                 Severity::Error,
                 DiagnosticCode::new(700, "Compilation cancelled"),
@@ -322,13 +344,13 @@ impl Compiler {
             document: ast.clone(),
             stylesheet: sheet,
         });
-        let mut style_timer = profiling.start_phase("resolve_styles");
+        let mut style_timer = session.start_phase("resolve_styles");
         let mut resolver = StyleResolver::new();
         resolver.set_viewport(
-            self.session.config().global.viewport_width,
-            self.session.config().global.viewport_height,
+            session.config().global.viewport_width,
+            session.config().global.viewport_height,
         );
-        resolver.set_color_scheme(self.session.config().global.prefers_color_scheme.clone());
+        resolver.set_color_scheme(session.config().global.prefers_color_scheme.clone());
         if let Some(ref sheet) = stylesheet {
             resolver.add_stylesheet(sheet.clone());
         }
@@ -361,10 +383,10 @@ impl Compiler {
                 result: Ok(styled_doc),
             });
         }
-        profiling.record_phase("resolve_styles", style_timer.stop());
+        session.record_phase("resolve_styles", style_timer.stop());
 
         #[cfg(feature = "cancellation")]
-        if self.session.is_cancelled() {
+        if session.is_cancelled() {
             return Err(vec![Diagnostic::new(
                 Severity::Error,
                 DiagnosticCode::new(700, "Compilation cancelled"),
@@ -383,7 +405,7 @@ impl Compiler {
                 semantic: semantic_doc,
             });
         }
-        let mut ir_timer = profiling.start_phase("build_ir");
+        let mut ir_timer = session.start_phase("build_ir");
         let breakpoints = resolver.collect_breakpoints();
         let ir_builder = IrBuilder::new();
         let mut ir_diag = motarjim_diag::DiagnosticBag::new();
@@ -399,10 +421,10 @@ impl Compiler {
         self.emit_event(event::CompilerEvent::AfterIr {
             result: Ok(ir.clone()),
         });
-        profiling.record_phase("build_ir", ir_timer.stop());
+        session.record_phase("build_ir", ir_timer.stop());
 
         #[cfg(feature = "cancellation")]
-        if self.session.is_cancelled() {
+        if session.is_cancelled() {
             return Err(vec![Diagnostic::new(
                 Severity::Error,
                 DiagnosticCode::new(700, "Compilation cancelled"),
@@ -411,14 +433,14 @@ impl Compiler {
         }
 
         // Phase 5: Optimize IR
-        let mut opt_timer = profiling.start_phase("optimize_ir");
+        let mut opt_timer = session.start_phase("optimize_ir");
         let mut mutable_ir = ir;
         let opt_results = self.pass_manager.run_all(&mut mutable_ir);
         let nodes_removed: usize = opt_results.iter().map(|r| r.nodes_removed).sum();
-        profiling.record_phase("optimize_ir", opt_timer.stop());
+        session.record_phase("optimize_ir", opt_timer.stop());
 
         #[cfg(feature = "cancellation")]
-        if self.session.is_cancelled() {
+        if session.is_cancelled() {
             return Err(vec![Diagnostic::new(
                 Severity::Error,
                 DiagnosticCode::new(700, "Compilation cancelled"),
@@ -438,7 +460,7 @@ impl Compiler {
             tree: mutable_ir.clone(),
             target: target_str.to_string(),
         });
-        let mut gen_timer = profiling.start_phase("generate");
+        let mut gen_timer = session.start_phase("generate");
         #[cfg(feature = "plugin-system")]
         let output = {
             let gen_options = plugin::GenerateOptions {
@@ -457,18 +479,17 @@ impl Compiler {
             result: Ok(output.clone()),
             target: target_str.to_string(),
         });
-        profiling.record_phase("generate", gen_timer.stop());
+        session.record_phase("generate", gen_timer.stop());
+
+        // Record diagnostics in the session
+        session.emit_many(all_diagnostics.iter().cloned());
 
         // Check options for strict mode
         let error_count = all_diagnostics
             .iter()
             .filter(|d| d.severity == Severity::Error)
             .count();
-        let total_ms = profiling
-            .phases()
-            .values()
-            .map(|d| d.as_millis() as u64)
-            .sum();
+        let total_ms = compile_start.elapsed().as_millis() as u64;
 
         let stats = CompileStats {
             nodes_parsed: ast.nodes.len(),
@@ -486,9 +507,9 @@ impl Compiler {
         }
 
         // Store the compiled output in the artifact cache.
-        if let Some(cache) = self.session.cache() {
+        if let Some(cache) = session.cache() {
             let input_hash = sha256(input.as_bytes());
-            let config_hash = sha256(format!("{:?}", self.session.config()).as_bytes());
+            let config_hash = sha256(format!("{:?}", session.config()).as_bytes());
             let key = CacheKey::new(
                 input_hash,
                 options.platform.to_string(),
@@ -519,23 +540,43 @@ impl Compiler {
         path: &Path,
         options: &CompileOptions,
     ) -> Result<CompileResult, Vec<Diagnostic>> {
-        let entry = self.session.file_system().read(path).map_err(|e| {
-            vec![Diagnostic::new(
+        self.compile_file_with_session(&self.session, path, options)
+    }
+
+    /// Compile a file by reading it from the given [`Session`]'s filesystem.
+    ///
+    /// Registers the source file in the session's source map, checks incremental
+    /// status and artifact cache, and runs the full compilation pipeline.
+    ///
+    /// # Errors
+    /// Returns a vector of [`Diagnostic`]s if compilation fails.
+    pub fn compile_file_with_session(
+        &self,
+        session: &Session,
+        path: &Path,
+        options: &CompileOptions,
+    ) -> Result<CompileResult, Vec<Diagnostic>> {
+        let entry = session.file_system().read(path).map_err(|e| {
+            let diag = Diagnostic::new(
                 Severity::Error,
                 motarjim_diag::codes::CONFIG_FILE_NOT_FOUND,
                 format!("Failed to read {}: {e}", path.display()),
-            )]
+            );
+            session.emit(diag.clone());
+            vec![diag]
         })?;
 
+        session.add_source_file(SourceFile::new(path, entry.content.clone()));
+
         let file_hash = sha256(entry.content.as_bytes());
-        if let Some(ref incr) = *self.session.incremental() {
+        if let Some(ref incr) = *session.incremental() {
             use motarjim_incremental::CompilationStatus;
             match incr.status(path, file_hash) {
                 CompilationStatus::UpToDate => {
                     tracing::trace!("incremental: {} is up-to-date, checking cache", path.display());
                     // Fast path: if the artifact cache has a hit, skip entirely.
-                    if let Some(cache) = self.session.cache() {
-                        let config_hash = sha256(format!("{:?}", self.session.config()).as_bytes());
+                    if let Some(cache) = session.cache() {
+                        let config_hash = sha256(format!("{:?}", session.config()).as_bytes());
                         let key = CacheKey::new(file_hash, options.platform.to_string(), config_hash);
                         if let Ok(Some(cached_bytes)) = cache.load(&key) {
                             if let Ok(cached_output) = String::from_utf8(cached_bytes) {
@@ -561,10 +602,10 @@ impl Compiler {
             }
         }
 
-        let result = self.compile(&entry.content, options);
+        let result = self.compile_with_session(session, &entry.content, options);
 
         // Record the file hash for future incremental checks.
-        if let Some(ref mut incr) = *self.session.incremental_mut() {
+        if let Some(ref mut incr) = *session.incremental_mut() {
             incr.register_file(path, file_hash);
             let _ = incr.save_state();
         }
@@ -944,7 +985,7 @@ mod tests {
 
     fn test_compiler() -> Compiler {
         let fs = Arc::new(VirtualFileSystem::new());
-        Compiler::new(default_config(), fs)
+        Compiler::with_session(Session::new(default_config(), fs))
     }
 
     #[test]
@@ -1011,7 +1052,7 @@ mod tests {
         let mut vfs = VirtualFileSystem::new();
         vfs.add_file("test.html", "<div>File test</div>");
         let fs = Arc::new(vfs);
-        let compiler = Compiler::new(default_config(), fs);
+        let compiler = Compiler::with_session(Session::new(default_config(), fs));
         let options = CompileOptions::default();
         let result = compiler.compile_file(std::path::Path::new("test.html"), &options);
         assert!(result.is_ok());
@@ -1020,7 +1061,7 @@ mod tests {
     #[test]
     fn test_compile_file_not_found() {
         let fs = Arc::new(VirtualFileSystem::new());
-        let compiler = Compiler::new(default_config(), fs);
+        let compiler = Compiler::with_session(Session::new(default_config(), fs));
         let options = CompileOptions::default();
         let result = compiler.compile_file(std::path::Path::new("nonexistent.html"), &options);
         assert!(result.is_err());
@@ -1032,7 +1073,7 @@ mod tests {
         vfs.add_file("a.html", "<div>A</div>");
         vfs.add_file("b.html", "<div>B</div>");
         let fs = Arc::new(vfs);
-        let compiler = Compiler::new(default_config(), fs);
+        let compiler = Compiler::with_session(Session::new(default_config(), fs));
         let targets = vec![
             CompileTarget {
                 input_path: "a.html".to_string(),
@@ -1317,4 +1358,79 @@ mod tests {
             assert!(css.trim().is_empty());
         }
     }
+
+    #[test]
+    fn test_compile_with_session_populates_profiling_and_source_map() {
+        let mut vfs = VirtualFileSystem::new();
+        vfs.add_file("index.html", "<div><h1>Session Test</h1></div>");
+        let session = Session::new(Config::new(), Arc::new(vfs));
+
+        let res = compile_file_with_session(
+            &session,
+            Path::new("index.html"),
+            &CompileOptions::default(),
+        )
+        .expect("compilation should succeed");
+
+        assert!(!res.output.is_empty());
+        assert!(session.get_source_file(Path::new("index.html")).is_some());
+        let prof = session.profiling();
+        assert!(prof.phases().contains_key("parse_html"));
+        assert!(prof.phases().contains_key("generate"));
+    }
+}
+
+/// Public session-based pipeline entry point for compiling an HTML/CSS string.
+///
+/// Accepts a shared [`Session`] reference instead of individual `Config`,
+/// `FileSystem`, `DiagnosticBag`, `ArtifactCache`, and `ProfilingSession`
+/// parameters.
+///
+/// # Errors
+/// Returns a vector of [`Diagnostic`]s if compilation fails.
+pub fn compile_with_session(
+    session: &Session,
+    input: &str,
+    options: &CompileOptions,
+) -> Result<CompileResult, Vec<Diagnostic>> {
+    let compiler = Compiler::with_session(Session::new(
+        session.config().clone(),
+        Arc::clone(session.file_system()),
+    ));
+    compiler.compile_with_session(session, input, options)
+}
+
+/// Public session-based pipeline entry point for compiling a file from `session.file_system()`.
+///
+/// # Errors
+/// Returns a vector of [`Diagnostic`]s if reading or compilation fails.
+pub fn compile_file_with_session(
+    session: &Session,
+    path: &Path,
+    options: &CompileOptions,
+) -> Result<CompileResult, Vec<Diagnostic>> {
+    let compiler = Compiler::with_session(Session::new(
+        session.config().clone(),
+        Arc::clone(session.file_system()),
+    ));
+    compiler.compile_file_with_session(session, path, options)
+}
+
+/// Public session-based pipeline entry point for compiling multiple targets.
+#[must_use]
+pub fn compile_all_with_session(
+    session: &Session,
+    targets: &[CompileTarget],
+) -> Vec<Result<CompileResult, Vec<Diagnostic>>> {
+    let compiler = Compiler::with_session(Session::new(
+        session.config().clone(),
+        Arc::clone(session.file_system()),
+    ));
+    targets
+        .iter()
+        .map(|target| {
+            let path = Path::new(&target.input_path);
+            compiler.compile_file_with_session(session, path, &target.options)
+        })
+        .collect()
 }

@@ -20,7 +20,7 @@ use std::ffi::{CStr, CString};
 use std::sync::Arc;
 
 use motarjim_config::OutputFormat;
-use motarjim_driver::{CompileOptions, Compiler};
+use motarjim_driver::{CompileOptions, Compiler, Session};
 use motarjim_fs::RealFileSystem;
 
 /// Opaque handle to a Motarjim compiler instance.
@@ -41,7 +41,7 @@ pub struct FfiCompiler {
 pub extern "C" fn motarjim_compiler_new() -> *mut FfiCompiler {
     let config = motarjim_config::Config::new();
     let fs: Arc<dyn motarjim_fs::FileSystem> = Arc::new(RealFileSystem::new());
-    let inner = Compiler::new(config, fs);
+    let inner = Compiler::with_session(Session::new(config, fs));
     let compiler = Box::new(FfiCompiler { inner });
     Box::into_raw(compiler)
 }

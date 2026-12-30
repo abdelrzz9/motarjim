@@ -13,7 +13,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use motarjim_config::{Config, OutputFormat};
-use motarjim_driver::{CompileOptions, CompileResult, Compiler};
+use motarjim_driver::{CompileOptions, CompileResult, Compiler, Session};
 use motarjim_fs::RealFileSystem;
 
 /// Represents a single golden test case combining HTML/CSS input and a target platform.
@@ -84,7 +84,7 @@ impl GoldenTest {
     pub fn compile(&self) -> Result<CompileResult, Vec<motarjim_diag::Diagnostic>> {
         let config = Config::new();
         let fs: Arc<RealFileSystem> = Arc::new(RealFileSystem::new());
-        let compiler = Compiler::new(config, fs);
+        let compiler = Compiler::with_session(Session::new(config, fs));
 
         let options = CompileOptions {
             platform: self.platform,
