@@ -344,6 +344,7 @@ impl Compiler {
             document: ast.clone(),
             stylesheet: sheet,
         });
+        let css_rules_count = stylesheet.as_ref().map_or(0, |s| s.rules.len());
         let mut style_timer = session.start_phase("resolve_styles");
         let mut resolver = StyleResolver::new();
         resolver.set_viewport(
@@ -351,19 +352,23 @@ impl Compiler {
             session.config().global.viewport_height,
         );
         resolver.set_color_scheme(session.config().global.prefers_color_scheme.clone());
-        if let Some(ref sheet) = stylesheet {
-            resolver.add_stylesheet(sheet.clone());
+        if let Some(sheet) = stylesheet {
+            resolver.add_stylesheet(sheet);
         }
-        let mut style_map: HashMap<NodeId, ComputedStyle> =
-            HashMap::with_capacity(ast.nodes.len());
-        for node in &ast.nodes {
-            let style = node
-                .element
-                .as_ref()
-                .map(|el| resolver.resolve_with_context(el, node, &ast.nodes, None).style)
-                .unwrap_or_default();
-            style_map.insert(node.id, style);
-        }
+        let style_map: HashMap<NodeId, ComputedStyle> = if css_rules_count == 0 {
+            HashMap::new()
+        } else {
+            let mut map = HashMap::with_capacity(ast.nodes.len());
+            for node in &ast.nodes {
+                if let Some(ref el) = node.element {
+                    let style = resolver
+                        .resolve_with_context(el, node, &ast.nodes, None)
+                        .style;
+                    map.insert(node.id, style);
+                }
+            }
+            map
+        };
         #[cfg(feature = "events")]
         {
             let styled_doc = motarjim_ast::StyledDocument {
@@ -485,7 +490,7 @@ impl Compiler {
 
         let stats = CompileStats {
             nodes_parsed: ast.nodes.len(),
-            css_rules: stylesheet.map_or(0, |s| s.rules.len()),
+            css_rules: css_rules_count,
             ir_nodes: mutable_ir.nodes.len(),
             optimizations_applied: opt_results.len(),
             nodes_removed,
