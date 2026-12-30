@@ -13,7 +13,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use motarjim_config::{Config, OutputFormat};
-use motarjim_core::{CompileOptions, CompileResult, Compiler};
+use motarjim_driver::{CompileOptions, CompileResult, Compiler};
 use motarjim_fs::RealFileSystem;
 
 /// Represents a single golden test case combining HTML/CSS input and a target platform.

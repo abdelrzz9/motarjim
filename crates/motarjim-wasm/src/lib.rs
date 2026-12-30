@@ -8,7 +8,7 @@
 #![warn(clippy::all)]
 #![allow(clippy::pedantic, clippy::nursery)]
 
-use motarjim_core::{CompileOptions, Compiler};
+use motarjim_driver::{CompileOptions, Compiler};
 use wasm_bindgen::prelude::*;
 
 /// WASM wrapper for the Motarjim compiler.

@@ -20,12 +20,12 @@ use std::ffi::{CStr, CString};
 use std::sync::Arc;
 
 use motarjim_config::OutputFormat;
-use motarjim_core::{CompileOptions, Compiler};
+use motarjim_driver::{CompileOptions, Compiler};
 use motarjim_fs::RealFileSystem;
 
 /// Opaque handle to a Motarjim compiler instance.
 ///
-/// Wraps [`motarjim_core::Compiler`] with default configuration and the
+/// Wraps [`motarjim_driver::Compiler`] with default configuration and the
 /// real filesystem.
 pub struct FfiCompiler {
     /// Wrapped Motarjim compiler instance.

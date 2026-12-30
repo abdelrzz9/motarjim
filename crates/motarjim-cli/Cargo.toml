@@ -10,7 +10,7 @@ name = "motarjim"
 path = "src/main.rs"
 
 [dependencies]
-motarjim-core = { workspace = true }
+motarjim-driver = { workspace = true }
 motarjim-config = { workspace = true }
 motarjim-diag = { workspace = true }
 motarjim-fs = { workspace = true }

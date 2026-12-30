@@ -1126,8 +1126,8 @@ version = "0.1.0"
 dependencies = [
  "clap",
  "motarjim-config",
- "motarjim-core",
  "motarjim-diag",
+ "motarjim-driver",
  "motarjim-fs",
  "motarjim-js",
  "motarjim-profiling",
@@ -1151,7 +1151,36 @@ dependencies = [
 ]
 
 [[package]]
-name = "motarjim-core"
+name = "motarjim-css"
+version = "0.1.0"
+dependencies = [
+ "criterion",
+ "motarjim-ast",
+ "motarjim-ast-css",
+ "motarjim-ast-html",
+ "motarjim-ast-ir",
+ "motarjim-diag",
+ "motarjim-lexer",
+ "motarjim-selectors",
+ "motarjim-span",
+ "rayon",
+ "smallvec",
+ "smol_str",
+]
+
+[[package]]
+name = "motarjim-diag"
+version = "0.1.0"
+dependencies = [
+ "motarjim-errors",
+ "motarjim-span",
+ "proptest",
+ "serde",
+ "smol_str",
+]
+
+[[package]]
+name = "motarjim-driver"
 version = "0.1.0"
 dependencies = [
  "dashmap",
@@ -1185,35 +1214,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "motarjim-css"
-version = "0.1.0"
-dependencies = [
- "criterion",
- "motarjim-ast",
- "motarjim-ast-css",
- "motarjim-ast-html",
- "motarjim-ast-ir",
- "motarjim-diag",
- "motarjim-lexer",
- "motarjim-selectors",
- "motarjim-span",
- "rayon",
- "smallvec",
- "smol_str",
-]
-
-[[package]]
-name = "motarjim-diag"
-version = "0.1.0"
-dependencies = [
- "motarjim-errors",
- "motarjim-span",
- "proptest",
- "serde",
- "smol_str",
-]
-
-[[package]]
 name = "motarjim-errors"
 version = "0.1.0"
 dependencies = [
@@ -1226,7 +1226,7 @@ name = "motarjim-ffi"
 version = "0.1.0"
 dependencies = [
  "motarjim-config",
- "motarjim-core",
+ "motarjim-driver",
  "motarjim-fs",
  "serde_json",
 ]
@@ -1364,8 +1364,8 @@ dependencies = [
  "motarjim-ast",
  "motarjim-cache",
  "motarjim-config",
- "motarjim-core",
  "motarjim-diag",
+ "motarjim-driver",
  "motarjim-fs",
  "motarjim-html",
  "motarjim-span",
@@ -1461,8 +1461,8 @@ version = "0.1.0"
 dependencies = [
  "insta",
  "motarjim-config",
- "motarjim-core",
  "motarjim-diag",
+ "motarjim-driver",
  "motarjim-fs",
  "motarjim-span",
 ]
@@ -1475,8 +1475,8 @@ dependencies = [
  "getrandom 0.3.4",
  "js-sys",
  "motarjim-config",
- "motarjim-core",
  "motarjim-diag",
+ "motarjim-driver",
  "motarjim-fs",
  "motarjim-span",
  "serde",

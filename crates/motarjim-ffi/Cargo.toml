@@ -9,7 +9,7 @@ description = "FFI bridge for Motarjim compiler"
 crate-type = ["cdylib", "staticlib"]
 
 [dependencies]
-motarjim-core = { workspace = true }
+motarjim-driver = { workspace = true }
 motarjim-config = { workspace = true }
 motarjim-fs = { workspace = true }
 serde_json = { workspace = true }
