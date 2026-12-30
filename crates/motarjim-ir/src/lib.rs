@@ -52,8 +52,11 @@ pub use responsive::*;
 /// Accessibility metadata inference for IR nodes.
 mod accessibility;
 pub use accessibility::*;
-/// Structural validation for IR trees.
-mod validator;
-pub use validator::*;
+/// Structural validation for IR trees and MIR modules.
+pub mod validate;
+pub use validate::*;
+/// Visitor traits and tree walkers for HIR and MIR.
+pub mod visitor;
+pub use visitor::{walk_ir_tree, walk_ir_tree_mut, walk_mir_module, IrVisitor, IrVisitorMut, MirVisitor};
 #[cfg(test)]
 mod tests;
