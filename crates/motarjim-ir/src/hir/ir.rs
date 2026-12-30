@@ -67,6 +67,53 @@ pub struct IrTree {
     pub target_hints: Vec<TargetHint>,
 }
 
+impl IrTree {
+    /// Looks up a node by [`NodeId`](motarjim_ast_html::NodeId).
+    ///
+    /// Uses an O(1) zero-allocation direct index fast path when `nodes` is
+    /// densely indexed by `id.0`, falling back to a linear scan for sparse or
+    /// reordered trees.
+    #[must_use]
+    #[inline]
+    pub fn get_node(&self, id: motarjim_ast_html::NodeId) -> Option<&IrNode> {
+        if let Some(node) = self.nodes.get(id.0 as usize) {
+            if node.id == id {
+                return Some(node);
+            }
+        }
+        self.nodes.iter().find(|n| n.id == id)
+    }
+
+    /// Returns a mutable reference to a node by [`NodeId`](motarjim_ast_html::NodeId),
+    /// using the same O(1) dense fast path as [`get_node`](Self::get_node).
+    #[must_use]
+    #[inline]
+    pub fn get_node_mut(&mut self, id: motarjim_ast_html::NodeId) -> Option<&mut IrNode> {
+        let idx = id.0 as usize;
+        if self.nodes.get(idx).is_some_and(|n| n.id == id) {
+            return self.nodes.get_mut(idx);
+        }
+        self.nodes.iter_mut().find(|n| n.id == id)
+    }
+
+    /// Returns the root [`IrNode`], if present.
+    #[must_use]
+    #[inline]
+    pub fn root(&self) -> Option<&IrNode> {
+        self.get_node(self.root_id)
+    }
+
+    /// Builds a `NodeId -> index` lookup table for O(1) access on sparse trees.
+    #[must_use]
+    pub fn node_index(&self) -> std::collections::HashMap<motarjim_ast_html::NodeId, usize> {
+        let mut map = std::collections::HashMap::with_capacity(self.nodes.len());
+        for (i, node) in self.nodes.iter().enumerate() {
+            map.insert(node.id, i);
+        }
+        map
+    }
+}
+
 /// Semantic IR node types.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "serialize", derive(serde::Serialize, serde::Deserialize))]
