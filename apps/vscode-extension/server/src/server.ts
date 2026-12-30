@@ -269,10 +269,15 @@ function validateDocument(text: string): Diagnostic[] {
   }
 
   const knownElements = new Set([
-    'html', 'head', 'body', 'title', 'div', 'text', 'image', 'button',
+    'html', 'head', 'body', 'title', 'div', 'text', 'image', 'img', 'button',
     'input', 'column', 'row', 'list', 'scaffold', 'style', 'link', 'meta',
     'br', 'hr', 'span', 'header', 'footer', 'section', 'nav', 'main',
     'aside', 'article', 'form', 'label', 'select', 'option', 'textarea',
+    'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'a', 'ul', 'ol', 'li',
+    'table', 'thead', 'tbody', 'tfoot', 'tr', 'td', 'th', 'strong', 'em',
+    'b', 'i', 'u', 'small', 'code', 'pre', 'blockquote', 'figure', 'figcaption',
+    'svg', 'path', 'canvas', 'video', 'audio', 'source', 'script', 'noscript',
+    'dialog', 'details', 'summary', 'progress', 'meter',
   ]);
 
   const elementRegex = /<(\w+)[^>]*>/g;

@@ -24,13 +24,25 @@ export interface MotarjimConfiguration {
 export interface CompileRequest {
   uri: string;
   text: string;
+  css?: string;
+  js?: string;
   platform: MotarjimPlatform;
   minify: boolean;
+  strict?: boolean;
+}
+
+export interface CompileStats {
+  nodesParsed: number;
+  cssRules: number;
+  irNodes: number;
+  timeMs: number;
 }
 
 export interface CompileResponse {
   success: boolean;
   output?: string;
+  diagnostics?: DiagnosticItem[];
+  stats?: CompileStats;
   error?: string;
 }
 
@@ -52,10 +64,12 @@ export interface DiagnosticRequest {
 
 export interface DiagnosticItem {
   code: DiagnosticCode;
+  severity?: 'error' | 'warning' | 'info' | 'hint';
   message: string;
   line: number;
   column: number;
   length: number;
+  suggestions?: string[];
 }
 
 export interface DiagnosticResponse {
