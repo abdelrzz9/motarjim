@@ -1,5 +1,5 @@
 use crate::*;
-use crate::hir::{BreakpointRange, TextDirection};
+use crate::hir::{BreakpointRange, EventHandler, TextDirection};
 use std::collections::HashMap;
 
 /// The main IR builder that converts a parsed HTML [`Document`] into an [`IrTree`].
@@ -125,21 +125,46 @@ impl IrBuilder {
                 }
             }
 
-            // Detect text direction from dir attribute
-            let text_direction = if let Some(ref element) = html_node.element {
-                if let Some(dir) = element.get_attribute("dir") {
-                    match dir {
+            // Detect text direction from dir attribute (case-insensitive)
+            let text_direction = html_node.element.as_ref().and_then(|element| {
+                element.get_attribute("dir").and_then(|dir| {
+                    match dir.trim().to_ascii_lowercase().as_str() {
                         "ltr" => Some(TextDirection::Ltr),
                         "rtl" => Some(TextDirection::Rtl),
                         "auto" => Some(TextDirection::Auto),
                         _ => None,
                     }
-                } else {
-                    None
-                }
-            } else {
-                None
-            };
+                })
+            });
+
+            // Extract DOM event handler attributes (onclick, onchange, onsubmit, etc.)
+            let events: Vec<EventHandler> = html_node
+                .element
+                .as_ref()
+                .map(|element| {
+                    element
+                        .attributes
+                        .iter()
+                        .filter_map(|attr| {
+                            let name_lower = attr.name.as_str().to_ascii_lowercase();
+                            let event_name = name_lower.strip_prefix("on")?;
+                            if event_name.is_empty() {
+                                return None;
+                            }
+                            let trimmed_val = attr.value.trim();
+                            Some(EventHandler {
+                                event_type: SmolStr::new(event_name),
+                                source_span: html_node.id,
+                                js_binding: if trimmed_val.is_empty() {
+                                    None
+                                } else {
+                                    Some(SmolStr::new(trimmed_val))
+                                },
+                            })
+                        })
+                        .collect()
+                })
+                .unwrap_or_default();
 
             ir_nodes.push(IrNode {
                 id: html_node.id,
@@ -151,10 +176,13 @@ impl IrBuilder {
                 parent: html_node.parent,
                 text: html_node.value.clone(),
                 responsive,
-                events: Vec::new(),
+                events,
                 text_direction,
             });
         }
+
+        // Propagate inherited text_direction from ancestors to descendants without explicit dir.
+        Self::propagate_text_direction(&mut ir_nodes, doc.root_id);
 
         // Post-processing: promote tree-aware layout variants (ZStack, LazyList)
         self.layout_inferrer.promote_tree_aware(&mut ir_nodes, &doc.nodes);
@@ -163,6 +191,25 @@ impl IrBuilder {
             nodes: ir_nodes,
             root_id: doc.root_id,
             target_hints,
+        }
+    }
+
+    /// Propagates `text_direction` top-down from parents to children that have `None`.
+    fn propagate_text_direction(nodes: &mut [IrNode], root_id: NodeId) {
+        let index: HashMap<NodeId, usize> =
+            nodes.iter().enumerate().map(|(i, n)| (n.id, i)).collect();
+        let mut stack: Vec<(NodeId, Option<TextDirection>)> = vec![(root_id, None)];
+
+        while let Some((id, inherited)) = stack.pop() {
+            let Some(&idx) = index.get(&id) else {
+                continue;
+            };
+            let effective = nodes[idx].text_direction.or(inherited);
+            nodes[idx].text_direction = effective;
+            let children = nodes[idx].children.clone();
+            for child_id in children {
+                stack.push((child_id, effective));
+            }
         }
     }
 
@@ -235,5 +282,59 @@ impl IrBuilder {
 impl Default for IrBuilder {
     fn default() -> Self {
         Self::new()
+    }
+}
+
+#[cfg(test)]
+mod builder_extra_tests {
+    use super::*;
+    use motarjim_ast_html::Attribute;
+    use smallvec::SmallVec;
+
+    #[test]
+    fn extracts_event_handlers_and_propagates_text_direction() {
+        let mut doc = Document::new();
+        let mut root_el = Element::new("div");
+        root_el.attributes.push(Attribute::new("dir", "rtl"));
+
+        let mut btn_el = Element::new("button");
+        btn_el
+            .attributes
+            .push(Attribute::new("onclick", "handleClick()"));
+        btn_el
+            .attributes
+            .push(Attribute::new("onFocus", "handleFocus()"));
+
+        doc.nodes.push(HtmlNode {
+            id: NodeId(0),
+            node_type: NodeType::Element,
+            element: Some(root_el),
+            value: None,
+            children: SmallVec::from_slice(&[NodeId(1)]),
+            parent: None,
+            depth: 0,
+            document_type: None,
+        });
+        doc.nodes.push(HtmlNode {
+            id: NodeId(1),
+            node_type: NodeType::Element,
+            element: Some(btn_el),
+            value: None,
+            children: SmallVec::new(),
+            parent: Some(NodeId(0)),
+            depth: 1,
+            document_type: None,
+        });
+        doc.root_id = NodeId(0);
+
+        let mut diag = DiagnosticBag::new();
+        let tree = IrBuilder::new().build(&doc, &HashMap::new(), &mut diag, &[]);
+
+        let btn = tree.nodes.iter().find(|n| n.id == NodeId(1)).unwrap();
+        assert_eq!(btn.text_direction, Some(TextDirection::Rtl));
+        assert_eq!(btn.events.len(), 2);
+        assert_eq!(btn.events[0].event_type.as_str(), "click");
+        assert_eq!(btn.events[0].js_binding.as_deref(), Some("handleClick()"));
+        assert_eq!(btn.events[1].event_type.as_str(), "focus");
     }
 }
