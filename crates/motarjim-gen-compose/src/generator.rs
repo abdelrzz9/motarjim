@@ -140,7 +140,12 @@ impl ComposeGenerator {
         if !self.is_zero_edge(m) {
             parts.push(self.format_margin_compose(m));
         }
-        if let Some(ref color) = style.color {
+        let bg_color = style
+            .background
+            .as_ref()
+            .and_then(|bg| bg.color.as_deref())
+            .or(style.color.as_deref());
+        if let Some(color) = bg_color {
             parts.push(format!("background({})", self.format_color_compose(color)));
         }
         if let Some(ref w_val) = style.width {

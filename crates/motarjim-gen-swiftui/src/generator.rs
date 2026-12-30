@@ -104,26 +104,32 @@ impl SwiftUIGenerator {
         }
     }
 
-    /// Emits a container view, choosing VStack/HStack based on layout.
+    /// Emits a container view, choosing VStack/HStack/ZStack based on layout.
     fn emit_container(&self, tree: &IrTree, node: &IrNode, w: &mut CodeWriter) {
         let view = match node.layout {
             LayoutIr::FlexRow => "HStack",
-            LayoutIr::FlexColumn => "VStack",
-            _ => "VStack",
+            LayoutIr::ZStack => "ZStack",
+            LayoutIr::FlexColumn | _ => "VStack",
         };
         w.write_line(&format!("{view} {{"));
         w.indent();
-        // Apply padding modifier
+        self.emit_children(tree, &node.children, w);
+        w.dedent();
+        w.write_line("}");
+        // Apply SwiftUI view modifiers after the closing brace.
         let padding_val = self.format_padding_modifier(&node.computed_style.padding);
         if !padding_val.is_empty() {
             w.write_line(&format!(".padding({padding_val})"));
         }
-        if let Some(ref color) = node.computed_style.color {
+        let bg_color = node
+            .computed_style
+            .background
+            .as_ref()
+            .and_then(|bg| bg.color.as_deref())
+            .or(node.computed_style.color.as_deref());
+        if let Some(color) = bg_color {
             w.write_line(&format!(".background({})", self.format_color_swift(color)));
         }
-        self.emit_children(tree, &node.children, w);
-        w.dedent();
-        w.write_line("}");
     }
 
     /// Emits a `NavigationStack` wrapper.

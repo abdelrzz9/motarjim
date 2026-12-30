@@ -8,6 +8,27 @@ class GeneratedPage extends StatelessWidget {
     return Scaffold(
       body: 
         Container(
+          child: Column(
+            children: [
+              Form(
+                child: Column(
+                  children: [
+                    const TextField(
+                      decoration: InputDecoration(
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    ElevatedButton(
+                      onPressed: () {},
+                      child: 
+                        Text('Submit'),
+                    ),
+                  ],
+                ),
+              ),
+              const Spacer(),
+            ],
+          ),
         ),
     );
   }

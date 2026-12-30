@@ -8,6 +8,16 @@ class GeneratedPage extends StatelessWidget {
     return Scaffold(
       body: 
         Container(
+          child: Column(
+            children: [
+              Scaffold(
+                body: 
+                  // Custom widget: link
+                  // Custom widget: link
+              ),
+              const Spacer(),
+            ],
+          ),
         ),
     );
   }

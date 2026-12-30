@@ -107,25 +107,68 @@ impl FlutterGenerator {
         }
     }
 
-    /// Emits a container widget, choosing Row/Column/Container based on layout.
+    /// Returns true if all edge values are zero.
+    fn is_zero_edge(&self, ev: &EdgeValues) -> bool {
+        ev.top.abs() < f64::EPSILON
+            && ev.right.abs() < f64::EPSILON
+            && ev.bottom.abs() < f64::EPSILON
+            && ev.left.abs() < f64::EPSILON
+    }
+
+    /// Emits a container widget, choosing Row/Column/Stack/Container based on layout.
     fn emit_container(&self, tree: &IrTree, node: &IrNode, w: &mut CodeWriter) {
         let widget = match node.layout {
             LayoutIr::FlexRow => "Row",
             LayoutIr::FlexColumn => "Column",
+            LayoutIr::ZStack => "Stack",
             _ => "Container",
         };
+
+        let style = &node.computed_style;
+        let bg_color = style
+            .background
+            .as_ref()
+            .and_then(|bg| bg.color.as_deref())
+            .or(style.color.as_deref());
+        let has_box_style = !self.is_zero_edge(&style.padding)
+            || !self.is_zero_edge(&style.margin)
+            || bg_color.is_some();
+
+        if widget != "Container" && has_box_style {
+            // Row/Column/Stack do not accept padding/margin/color directly in Flutter;
+            // wrap them in a Container so the generated Dart is valid.
+            w.write_line("Container(");
+            w.indent();
+            self.emit_edge_param(w, "padding", &style.padding);
+            self.emit_edge_param(w, "margin", &style.margin);
+            if let Some(color) = bg_color {
+                w.write_line(&format!("color: {},", self.format_color_dart(color)));
+            }
+            w.write_line(&format!("child: {widget}("));
+            w.indent();
+            if !node.children.is_empty() {
+                w.write_line("children: [");
+                w.indent();
+                self.emit_children(tree, &node.children, w);
+                w.dedent();
+                w.write_line("],");
+            }
+            w.dedent();
+            w.write_line("),");
+            w.dedent();
+            w.write_line("),");
+            return;
+        }
+
         w.write_line(&format!("{widget}("));
         w.indent();
 
-        let style = &node.computed_style;
-        self.emit_edge_param(w, "padding", &style.padding);
-        self.emit_edge_param(w, "margin", &style.margin);
-
-        if let Some(ref color) = style.color {
-            w.write_line(&format!("color: {},", self.format_color_dart(color)));
-        }
-
         if widget == "Container" {
+            self.emit_edge_param(w, "padding", &style.padding);
+            self.emit_edge_param(w, "margin", &style.margin);
+            if let Some(color) = bg_color {
+                w.write_line(&format!("color: {},", self.format_color_dart(color)));
+            }
             if node.children.len() == 1 {
                 w.write_line("child: ");
                 w.indent();

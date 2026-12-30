@@ -8,8 +8,9 @@ use crate::*;
 /// This includes:
 /// - Text nodes with empty or whitespace-only content
 /// - Container nodes (`Container`, `Section`, `Flex`, etc.) with no children
-/// - `Spacer` and `Divider` nodes with no children
 /// - Nodes with `display: none`
+///
+/// Self-contained leaf widgets such as `Divider` (`<hr>`) and `Spacer` are preserved.
 pub struct RemoveEmptyNodes {
     /// Tracks statistics for this pass.
     statistics: PassStatistics,
@@ -87,7 +88,6 @@ impl Pass for RemoveEmptyNodes {
                         SemanticIr::Text => {
                             get_text_content(node).is_none_or(|t| t.trim().is_empty())
                         }
-                        SemanticIr::Spacer | SemanticIr::Divider => node.children.is_empty(),
                         SemanticIr::Container
                         | SemanticIr::Section
                         | SemanticIr::Flex
