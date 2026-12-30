@@ -11,7 +11,6 @@ fun GeneratedPage() {
     Column(modifier = Modifier.fillMaxSize()) {
         Box() {
             Text("Text")
-            Text("Text")
             Spacer(modifier = Modifier.height(8.dp))
         }
     }

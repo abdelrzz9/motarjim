@@ -1363,6 +1363,56 @@ mod tests {
         assert!(prof.phases().contains_key("parse_html"));
         assert!(prof.phases().contains_key("generate"));
     }
+
+    #[test]
+    fn test_codegen_escaping_and_click_events_all_platforms() {
+        let html = r#"<div dir="rtl"><p>It's $100 "quoted"</p><button onclick="submitForm()">Save</button></div>"#;
+        let compiler = test_compiler();
+
+        let dart = compiler
+            .compile(
+                html,
+                &CompileOptions {
+                    platform: OutputFormat::Dart,
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+        assert!(
+            dart.output.contains(r"It\'s \$100"),
+            "unexpected dart output:\n{}",
+            dart.output
+        );
+        assert!(
+            dart.output.contains("/* submitForm() */"),
+            "missing click binding in dart:\n{}",
+            dart.output
+        );
+
+        let kotlin = compiler
+            .compile(
+                html,
+                &CompileOptions {
+                    platform: OutputFormat::Kotlin,
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+        assert!(kotlin.output.contains(r#"It's \$100 \"quoted\""#));
+        assert!(kotlin.output.contains("/* submitForm() */"));
+
+        let swift = compiler
+            .compile(
+                html,
+                &CompileOptions {
+                    platform: OutputFormat::Swift,
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+        assert!(swift.output.contains(r#"It's $100 \"quoted\""#));
+        assert!(swift.output.contains("/* submitForm() */"));
+    }
 }
 
 /// Public session-based pipeline entry point for compiling an HTML/CSS string.
