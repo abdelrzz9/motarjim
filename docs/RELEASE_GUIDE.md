@@ -194,7 +194,7 @@ cargo publish -p motarjim-cache
 cargo publish -p motarjim-incremental
 
 # Layer 6: Depends on Layer 5
-cargo publish -p motarjim-core
+cargo publish -p motarjim-driver
 
 # Layer 7: Depends on Layer 6
 cargo publish -p motarjim-cli
@@ -230,7 +230,7 @@ CRATES=(
   motarjim-gen-swiftui
   motarjim-cache
   motarjim-incremental
-  motarjim-core
+  motarjim-driver
   motarjim-cli
   motarjim-lsp
   motarjim-wasm

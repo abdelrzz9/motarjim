@@ -65,8 +65,8 @@ motarjim-templates        → motarjim-ast-html
 motarjim-output           → motarjim-ast-html, motarjim-templates
 motarjim-assets           (standalone)
 
-motarjim-core             → ALL crates above (orchestration)
-motarjim-cli              → motarjim-core, motarjim-config
+motarjim-driver             → ALL crates above (orchestration)
+motarjim-cli              → motarjim-driver, motarjim-config
 ```
 
 ## Pipeline Stages

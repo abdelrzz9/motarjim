@@ -24,7 +24,7 @@ pub struct GenerateOptions {
 /// # Example
 ///
 /// ```rust
-/// # use motarjim_core::plugin::{Generator, GenerateOptions};
+/// # use motarjim_driver::plugin::{Generator, GenerateOptions};
 /// # use motarjim_ast::ir::IrTree;
 /// # use motarjim_diag::Diagnostic;
 /// struct MyGenerator;

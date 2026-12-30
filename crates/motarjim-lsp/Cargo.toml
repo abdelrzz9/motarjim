@@ -10,7 +10,7 @@ name = "motarjim-lsp"
 path = "src/main.rs"
 
 [dependencies]
-motarjim-core = { workspace = true }
+motarjim-driver = { workspace = true }
 motarjim-cache = { workspace = true }
 motarjim-config = { workspace = true }
 motarjim-diag = { workspace = true }

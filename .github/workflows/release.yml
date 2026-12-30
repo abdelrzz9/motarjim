@@ -78,8 +78,8 @@ jobs:
           cargo publish -p motarjim-config
           cargo publish -p motarjim-cache
           cargo publish -p motarjim-incremental
-          # CLI & LSP (depend on core)
-          cargo publish -p motarjim-core
+          # CLI & LSP (depend on driver)
+          cargo publish -p motarjim-driver
           cargo publish -p motarjim-cli
           cargo publish -p motarjim-lsp
           cargo publish -p motarjim-ffi

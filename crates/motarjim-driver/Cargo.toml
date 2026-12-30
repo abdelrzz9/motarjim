@@ -1,9 +1,9 @@
 [package]
-name = "motarjim-core"
+name = "motarjim-driver"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "Public API facade for Motarjim compiler"
+description = "Compiler driver and public API facade for Motarjim"
 
 [dependencies]
 motarjim-ast = { workspace = true }

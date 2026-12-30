@@ -38,7 +38,7 @@ We recommend VS Code with:
 cargo build --workspace
 
 # Build a specific crate (faster)
-cargo build -p motarjim-core
+cargo build -p motarjim-driver
 
 # Build with release optimizations
 cargo build --release -p motarjim-cli
@@ -56,7 +56,7 @@ cargo test --workspace
 cargo test -p motarjim-parser
 
 # Run tests matching a name pattern
-cargo test -p motarjim-core compile
+cargo test -p motarjim-driver compile
 
 # Run with release profile (slower compilation, faster execution)
 cargo test --release
@@ -130,7 +130,7 @@ Examples:
 ```
 feat(parser): add support for custom elements
 fix(generator-flutter): emit valid Dart property names
-refactor(motarjim-core): extract cancellation logic
+refactor(motarjim-driver): extract cancellation logic
 test(motarjim-selectors): add nth-child specificity tests
 docs(architecture): update pipeline diagram
 bench: add 5000-node compilation benchmark

@@ -23,7 +23,7 @@ motarjim-cli
 
 motarjim-config
 
-motarjim-core
+motarjim-driver
   └── cancellation
   └── event
   └── query

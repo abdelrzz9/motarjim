@@ -150,7 +150,7 @@ impl PhaseOutput {
 /// A lightweight cancellation token for cooperative cancellation.
 ///
 /// This is a local re-implementation that does not depend on the
-/// `cancellation` feature flag of `motarjim-core`.
+/// `cancellation` feature flag of `motarjim-driver`.
 #[derive(Clone)]
 pub struct CancelToken {
     /// Shared atomic flag; `true` once [`cancel`](Self::cancel) is called.

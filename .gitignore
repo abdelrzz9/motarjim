@@ -1,5 +1,6 @@
 # Rust
 target/
+.motarjim/
 
 # Node / TS
 node_modules/

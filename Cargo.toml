@@ -1,7 +1,7 @@
 [workspace]
 resolver = "2"
 members = [
-    "crates/motarjim-core",
+    "crates/motarjim-driver",
     "crates/motarjim-ast",
     "crates/motarjim-ast-html",
     "crates/motarjim-ast-css",
@@ -43,7 +43,7 @@ license = "MIT"
 repository = "https://github.com/abdelrzz9/motarjim"
 
 [workspace.dependencies]
-motarjim-core = { path = "crates/motarjim-core", version = "0.1.0" }
+motarjim-driver = { path = "crates/motarjim-driver", version = "0.1.0" }
 motarjim-ast = { path = "crates/motarjim-ast", version = "0.1.0" }
 motarjim-diag = { path = "crates/motarjim-diag", version = "0.1.0" }
 motarjim-lexer = { path = "crates/motarjim-lexer", version = "0.1.0" }

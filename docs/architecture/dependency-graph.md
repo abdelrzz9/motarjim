@@ -9,7 +9,7 @@ graph TD
     motarjim_cache[[motarjim-cache]]
     motarjim_cli[[motarjim-cli]]
     motarjim_config[[motarjim-config]]
-    motarjim_core[[motarjim-core]]
+    motarjim_driver[[motarjim-driver]]
     motarjim_css[[motarjim-css]]
     motarjim_diag[[motarjim-diag]]
     motarjim_errors[[motarjim-errors]]
@@ -48,7 +48,7 @@ graph TD
     motarjim_cache --> motarjim_serialize
     motarjim_cache --> motarjim_span
     motarjim_cli --> motarjim_config
-    motarjim_cli --> motarjim_core
+    motarjim_cli --> motarjim_driver
     motarjim_cli --> motarjim_diag
     motarjim_cli --> motarjim_fs
     motarjim_cli --> motarjim_js
@@ -57,27 +57,27 @@ graph TD
     motarjim_config --> motarjim_diag
     motarjim_config --> motarjim_fs
     motarjim_config --> motarjim_span
-    motarjim_core --> motarjim_ast
-    motarjim_core --> motarjim_ast_html
-    motarjim_core --> motarjim_cache
-    motarjim_core --> motarjim_config
-    motarjim_core --> motarjim_css
-    motarjim_core --> motarjim_diag
-    motarjim_core --> motarjim_formatter
-    motarjim_core --> motarjim_fs
-    motarjim_core --> motarjim_gen_compose
-    motarjim_core --> motarjim_gen_flutter
-    motarjim_core --> motarjim_gen_swiftui
-    motarjim_core --> motarjim_html
-    motarjim_core --> motarjim_incremental
-    motarjim_core --> motarjim_ir
-    motarjim_core --> motarjim_lexer
-    motarjim_core --> motarjim_optimizer
-    motarjim_core --> motarjim_parser
-    motarjim_core --> motarjim_profiling
-    motarjim_core --> motarjim_selectors
-    motarjim_core --> motarjim_session
-    motarjim_core --> motarjim_span
+    motarjim_driver --> motarjim_ast
+    motarjim_driver --> motarjim_ast_html
+    motarjim_driver --> motarjim_cache
+    motarjim_driver --> motarjim_config
+    motarjim_driver --> motarjim_css
+    motarjim_driver --> motarjim_diag
+    motarjim_driver --> motarjim_formatter
+    motarjim_driver --> motarjim_fs
+    motarjim_driver --> motarjim_gen_compose
+    motarjim_driver --> motarjim_gen_flutter
+    motarjim_driver --> motarjim_gen_swiftui
+    motarjim_driver --> motarjim_html
+    motarjim_driver --> motarjim_incremental
+    motarjim_driver --> motarjim_ir
+    motarjim_driver --> motarjim_lexer
+    motarjim_driver --> motarjim_optimizer
+    motarjim_driver --> motarjim_parser
+    motarjim_driver --> motarjim_profiling
+    motarjim_driver --> motarjim_selectors
+    motarjim_driver --> motarjim_session
+    motarjim_driver --> motarjim_span
     motarjim_css --> motarjim_ast
     motarjim_css --> motarjim_ast_css
     motarjim_css --> motarjim_ast_html
@@ -89,7 +89,7 @@ graph TD
     motarjim_diag --> motarjim_span
     motarjim_errors --> motarjim_span
     motarjim_ffi --> motarjim_config
-    motarjim_ffi --> motarjim_core
+    motarjim_ffi --> motarjim_driver
     motarjim_ffi --> motarjim_fs
     motarjim_formatter --> motarjim_ast
     motarjim_formatter --> motarjim_diag
@@ -133,7 +133,7 @@ graph TD
     motarjim_lsp --> motarjim_ast
     motarjim_lsp --> motarjim_cache
     motarjim_lsp --> motarjim_config
-    motarjim_lsp --> motarjim_core
+    motarjim_lsp --> motarjim_driver
     motarjim_lsp --> motarjim_diag
     motarjim_lsp --> motarjim_fs
     motarjim_lsp --> motarjim_parser
@@ -160,12 +160,12 @@ graph TD
     motarjim_session --> motarjim_profiling
     motarjim_session --> motarjim_span
     motarjim_test_utils --> motarjim_config
-    motarjim_test_utils --> motarjim_core
+    motarjim_test_utils --> motarjim_driver
     motarjim_test_utils --> motarjim_diag
     motarjim_test_utils --> motarjim_fs
     motarjim_test_utils --> motarjim_span
     motarjim_wasm --> motarjim_config
-    motarjim_wasm --> motarjim_core
+    motarjim_wasm --> motarjim_driver
     motarjim_wasm --> motarjim_diag
     motarjim_wasm --> motarjim_fs
     motarjim_wasm --> motarjim_span

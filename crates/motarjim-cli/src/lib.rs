@@ -13,7 +13,7 @@ use std::sync::Arc;
 
 use clap::{Parser, Subcommand};
 use motarjim_config::{Config, OutputFormat};
-use motarjim_core::{CompileOptions, Compiler};
+use motarjim_driver::{CompileOptions, Compiler};
 use motarjim_diag::{Diagnostic, Severity};
 use motarjim_fs::RealFileSystem;
 

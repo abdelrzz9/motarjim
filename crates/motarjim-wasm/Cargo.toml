@@ -9,7 +9,7 @@ description = "WASM bindings for Motarjim compiler"
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-motarjim-core = { workspace = true, features = ["wasm"] }
+motarjim-driver = { workspace = true, features = ["wasm"] }
 motarjim-diag = { workspace = true }
 motarjim-config = { workspace = true }
 motarjim-fs = { workspace = true }
