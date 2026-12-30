@@ -2,7 +2,7 @@
 
 ## Plugin Architecture
 
-motarjim's plugin system allows third-party developers to add new platform generators without modifying the compiler core. The system is built on two traits in `motarjim-core::plugin`:
+motarjim's plugin system allows third-party developers to add new platform generators without modifying the compiler core. The system is built on two traits in `motarjim-driver::plugin`:
 
 ```
 ┌─────────────────────────────────────────────┐
@@ -74,7 +74,7 @@ use motarjim_formatter::CodeWriter;
 
 pub struct ReactNativeGenerator;
 
-impl motarjim_core::plugin::Generator for ReactNativeGenerator {
+impl motarjim_driver::plugin::Generator for ReactNativeGenerator {
     fn name(&self) -> &'static str {
         "react-native"
     }
@@ -82,7 +82,7 @@ impl motarjim_core::plugin::Generator for ReactNativeGenerator {
     fn generate(
         &self,
         ir: &IrTree,
-        options: &motarjim_core::plugin::GenerateOptions,
+        options: &motarjim_driver::plugin::GenerateOptions,
     ) -> Result<String, Vec<Diagnostic>> {
         let mut writer = CodeWriter::new(CodeWriter::default_options());
 
@@ -153,12 +153,12 @@ To group your generator with future capabilities:
 ```rust
 pub struct ReactNativePlugin;
 
-impl motarjim_core::plugin::Plugin for ReactNativePlugin {
+impl motarjim_driver::plugin::Plugin for ReactNativePlugin {
     fn name(&self) -> &'static str {
         "react-native"
     }
 
-    fn register(&self, registry: &mut motarjim_core::plugin::PluginRegistry) {
+    fn register(&self, registry: &mut motarjim_driver::plugin::PluginRegistry) {
         registry.register_generator(Box::new(ReactNativeGenerator));
     }
 }
@@ -169,7 +169,7 @@ impl motarjim_core::plugin::Plugin for ReactNativePlugin {
 When `plugin-system` feature is enabled, register generators via the `Compiler`:
 
 ```rust
-use motarjim_core::{CompileOptions, Compiler};
+use motarjim_driver::{CompileOptions, Compiler};
 use motarjim_config::Config;
 use motarjim_fs::RealFileSystem;
 use std::sync::Arc;
@@ -277,7 +277,7 @@ impl Compiler {
 
 ### Without Plugin System (Default)
 
-When `plugin-system` is disabled, built-in generators are selected via match statement in `generate_for_platform()`. Third-party generators cannot be added without modifying `motarjim-core`.
+When `plugin-system` is disabled, built-in generators are selected via match statement in `generate_for_platform()`. Third-party generators cannot be added without modifying `motarjim-driver`.
 
 ### With Plugin System
 
@@ -286,7 +286,7 @@ When `plugin-system` feature is enabled:
 ```toml
 # Cargo.toml
 [dependencies]
-motarjim-core = { git = "https://github.com/abdelrzz9/motarjim.git", features = ["plugin-system"] }
+motarjim-driver = { git = "https://github.com/abdelrzz9/motarjim.git", features = ["plugin-system"] }
 ```
 
 The compiler uses the `GeneratorRegistry` for dispatch. Register any number of generators via `Compiler::register_generator()` or `Compiler::register_plugin()`.

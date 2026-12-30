@@ -23,7 +23,7 @@ cargo test --workspace
 cargo test -p motarjim-parser
 
 # A specific test name
-cargo test -p motarjim-core compile_simple
+cargo test -p motarjim-driver compile_simple
 
 # With release profile (slower compilation, faster test execution)
 cargo test --release
@@ -219,7 +219,7 @@ motarjim/
 | `motarjim-templates` | Variable expansion, iteration | — | 90% |
 | `motarjim-output` | HTML/XML/JSON generation | End-to-end | 90% |
 | `motarjim-assets` | File copy | — | 90% |
-| `motarjim-core` | — | End-to-end pipeline | 85% |
+| `motarjim-driver` | — | End-to-end pipeline | 85% |
 | `motarjim-cli` | Argument parsing | File I/O | 90% |
 
 ## Fixtures and Golden Files

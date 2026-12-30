@@ -2,7 +2,7 @@
 
 ## Architecture
 
-The `motarjim-wasm` crate provides WebAssembly bindings for the motarjim compiler, enabling it to run directly in web browsers. The same `motarjim-core` compiler engine powers all targets — CLI, LSP, WASM — with no duplicated logic.
+The `motarjim-wasm` crate provides WebAssembly bindings for the motarjim compiler, enabling it to run directly in web browsers. The same `motarjim-driver` compiler engine powers all targets — CLI, LSP, WASM — with no duplicated logic.
 
 ```
 ┌─────────────────────────────────────────┐
@@ -21,7 +21,7 @@ The `motarjim-wasm` crate provides WebAssembly bindings for the motarjim compile
 │  │             │                      │  │
 │  │             ▼                      │  │
 │  │  ┌─────────────────────────────┐  │  │
-│  │  │   motarjim-core (in WASM)  │  │  │
+│  │  │   motarjim-driver (in WASM)  │  │  │
 │  │  │   - Parse HTML/CSS         │  │  │
 │  │  │   - Resolve styles         │  │  │
 │  │  │   - Build IR               │  │  │
@@ -35,7 +35,7 @@ The `motarjim-wasm` crate provides WebAssembly bindings for the motarjim compile
 ### Crate Structure
 
 **Crate:** `crates/motarjim-wasm`
-**Dependencies:** `motarjim-core`, `motarjim-config`, `wasm-bindgen`, `js-sys`, `serde_json`
+**Dependencies:** `motarjim-driver`, `motarjim-config`, `wasm-bindgen`, `js-sys`, `serde_json`
 
 The WASM crate is a thin wrapper that:
 1. Creates a `Compiler` instance with appropriate configuration

@@ -369,7 +369,7 @@ graph LR
 ```mermaid
 graph TD
     subgraph crates["Workspace Crates (31)"]
-        core["motarjim-core"]
+        core["motarjim-driver"]
         ast["motarjim-ast"]
         html["motarjim-html"]
         css["motarjim-css"]
@@ -861,7 +861,7 @@ motarjim/
 ├── 📁 crates/                    # Rust workspace crates (31 crates)
 │   │
 │   │   # ── Core Pipeline ──
-│   ├── motarjim-core/            # Compiler orchestration, pipeline, Compiler struct
+│   ├── motarjim-driver/            # Compiler orchestration, pipeline, Compiler struct
 │   ├── motarjim-session/         # Compiler-wide state (config, filesystem, cache)
 │   ├── motarjim-config/          # Configuration loading (JSON, TOML)
 │   │
@@ -1317,8 +1317,8 @@ impl Generator for ReactNativeGenerator {
 ### Registering a Plugin
 
 ```rust
-use motarjim_core::plugin::{Plugin, PluginRegistry};
-use motarjim_core::Compiler;
+use motarjim_driver::plugin::{Plugin, PluginRegistry};
+use motarjim_driver::Compiler;
 
 pub struct ReactNativePlugin;
 
