@@ -58,7 +58,6 @@ jobs:
           # AST & DIAG layer
           cargo publish -p motarjim-ast-html
           cargo publish -p motarjim-ast-css
-          cargo publish -p motarjim-ast-ir
           cargo publish -p motarjim-ast
           cargo publish -p motarjim-diag
           # Compiler frontend

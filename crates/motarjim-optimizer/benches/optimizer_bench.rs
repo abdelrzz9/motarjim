@@ -1,5 +1,5 @@
 use criterion::{black_box, criterion_group, criterion_main, Criterion};
-use motarjim_ast::ir::{IrNode, IrTree, LayoutIr, SemanticIr, TargetIr};
+use motarjim_ir::{IrNode, IrTree, LayoutIr, SemanticIr, TargetIr};
 use motarjim_ast::NodeId;
 use motarjim_ast_html::ComputedStyle;
 use motarjim_optimizer::{

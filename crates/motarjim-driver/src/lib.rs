@@ -33,7 +33,7 @@ pub mod event;
 #[cfg(feature = "query-system")]
 pub mod query;
 
-use motarjim_ast::ir::IrTree;
+use motarjim_ir::IrTree;
 use motarjim_ast::{Document, NodeId};
 use motarjim_ast_html::ComputedStyle;
 use motarjim_config::{Config, OutputFormat};

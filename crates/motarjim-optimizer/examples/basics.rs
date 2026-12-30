@@ -1,4 +1,4 @@
-use motarjim_ast::ir::{IrNode, IrTree, LayoutIr, SemanticIr, TargetIr};
+use motarjim_ir::{IrNode, IrTree, LayoutIr, SemanticIr, TargetIr};
 use motarjim_ast::NodeId;
 use motarjim_ast_html::ComputedStyle;
 use motarjim_optimizer::{register_default_passes, PassManager};

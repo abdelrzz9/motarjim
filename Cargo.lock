@@ -1070,7 +1070,6 @@ version = "0.1.0"
 dependencies = [
  "motarjim-ast-css",
  "motarjim-ast-html",
- "motarjim-ast-ir",
  "motarjim-span",
  "serde",
  "smallvec",
@@ -1091,17 +1090,6 @@ dependencies = [
 name = "motarjim-ast-html"
 version = "0.1.0"
 dependencies = [
- "serde",
- "smallvec",
- "smol_str",
-]
-
-[[package]]
-name = "motarjim-ast-ir"
-version = "0.1.0"
-dependencies = [
- "motarjim-ast-css",
- "motarjim-ast-html",
  "serde",
  "smallvec",
  "smol_str",
@@ -1158,8 +1146,8 @@ dependencies = [
  "motarjim-ast",
  "motarjim-ast-css",
  "motarjim-ast-html",
- "motarjim-ast-ir",
  "motarjim-diag",
+ "motarjim-ir",
  "motarjim-lexer",
  "motarjim-selectors",
  "motarjim-span",
@@ -1323,9 +1311,7 @@ name = "motarjim-ir"
 version = "0.1.0"
 dependencies = [
  "criterion",
- "motarjim-ast",
  "motarjim-ast-html",
- "motarjim-ast-ir",
  "motarjim-diag",
  "serde",
  "smallvec",
@@ -1384,6 +1370,7 @@ dependencies = [
  "motarjim-ast",
  "motarjim-ast-html",
  "motarjim-diag",
+ "motarjim-ir",
  "motarjim-span",
  "rayon",
  "smallvec",
@@ -1429,6 +1416,7 @@ version = "0.1.0"
 dependencies = [
  "motarjim-ast",
  "motarjim-ast-html",
+ "motarjim-ir",
  "serde",
  "serde_json",
  "smallvec",

@@ -8,7 +8,7 @@
 //! Maps [`IrTree`] nodes to Compose composable functions
 //! using the [`CodeWriter`] for indented Kotlin output.
 
-use motarjim_ast::ir::{IrNode, IrTree, LayoutIr, SemanticIr};
+use motarjim_ir::{IrNode, IrTree, LayoutIr, SemanticIr};
 use motarjim_ast::NodeId;
 use motarjim_ast_html::EdgeValues;
 use motarjim_formatter::CodeWriter;
