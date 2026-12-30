@@ -203,9 +203,8 @@ impl FlutterGenerator {
         w.indent();
         // Look for a NavigationBar child and emit as AppBar
         let has_app_bar = node.children.iter().any(|cid| {
-            tree.nodes
-                .iter()
-                .any(|n| n.id == *cid && n.semantic == SemanticIr::NavigationBar)
+            tree.get_node(*cid)
+                .is_some_and(|n| n.semantic == SemanticIr::NavigationBar)
         });
         if has_app_bar {
             w.write_line("appBar: AppBar(");
@@ -219,10 +218,8 @@ impl FlutterGenerator {
                 .children
                 .iter()
                 .filter(|cid| {
-                    !tree
-                        .nodes
-                        .iter()
-                        .any(|n| n.id == **cid && n.semantic == SemanticIr::NavigationBar)
+                    tree.get_node(**cid)
+                        .is_none_or(|n| n.semantic != SemanticIr::NavigationBar)
                 })
                 .copied()
                 .collect();
@@ -243,9 +240,8 @@ impl FlutterGenerator {
         w.indent();
         // Look for text children as title
         let title_text = node.children.iter().find_map(|cid| {
-            tree.nodes.iter().find(|n| {
-                n.id == *cid && matches!(n.semantic, SemanticIr::Text | SemanticIr::Heading { .. })
-            })
+            tree.get_node(*cid)
+                .filter(|n| matches!(n.semantic, SemanticIr::Text | SemanticIr::Heading { .. }))
         });
         if title_text.is_some() {
             w.write_line("title: ");

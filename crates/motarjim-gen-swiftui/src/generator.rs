@@ -136,17 +136,21 @@ impl SwiftUIGenerator {
     fn emit_navigation(&self, tree: &IrTree, node: &IrNode, w: &mut CodeWriter) {
         w.write_line("NavigationStack {");
         w.indent();
-        let non_bar_ids: Vec<NodeId> = node
-            .children
-            .iter()
-            .filter(|cid| {
-                !tree
-                    .nodes
-                    .iter()
-                    .any(|n| n.id == **cid && n.semantic == SemanticIr::NavigationBar)
-            })
-            .copied()
-            .collect();
+        let mut non_bar_ids: Vec<NodeId> = Vec::with_capacity(node.children.len());
+        let mut nav_bar_title: Option<&str> = None;
+        let mut has_nav_bar = false;
+        for &cid in &node.children {
+            if let Some(child) = tree.get_node(cid) {
+                if child.semantic == SemanticIr::NavigationBar {
+                    has_nav_bar = true;
+                    if nav_bar_title.is_none() {
+                        nav_bar_title = child.text.as_deref();
+                    }
+                    continue;
+                }
+            }
+            non_bar_ids.push(cid);
+        }
         if !non_bar_ids.is_empty() {
             w.write_line("List {");
             w.indent();
@@ -154,20 +158,8 @@ impl SwiftUIGenerator {
             w.dedent();
             w.write_line("}");
         }
-        if node.children.iter().any(|cid| {
-            tree.nodes
-                .iter()
-                .any(|n| n.id == *cid && n.semantic == SemanticIr::NavigationBar)
-        }) {
-            let title = tree
-                .nodes
-                .iter()
-                .find(|n| {
-                    node.children.contains(&n.id)
-                        && n.semantic == SemanticIr::NavigationBar
-                })
-                .and_then(|n| n.text.as_deref())
-                .unwrap_or("Navigation");
+        if has_nav_bar {
+            let title = Self::escape_swift_string(nav_bar_title.unwrap_or("Navigation"));
             w.write_line(&format!(".navigationTitle(\"{title}\")"));
         }
         w.dedent();
