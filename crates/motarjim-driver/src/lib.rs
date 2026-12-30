@@ -226,16 +226,16 @@ impl Compiler {
         let mut all_diagnostics: Vec<Diagnostic> = Vec::new();
         let compile_start = std::time::Instant::now();
 
-        // Check artifact cache for a previously compiled result.
-        if let Some(cache) = session.cache() {
+        // Compute cache key once if caching is enabled, reusing it on store.
+        let cache_key = session.cache().as_ref().map(|_| {
             let input_hash = sha256(input.as_bytes());
             let config_hash = sha256(format!("{:?}", session.config()).as_bytes());
-            let key = CacheKey::new(
-                input_hash,
-                options.platform.to_string(),
-                config_hash,
-            );
-            if let Ok(Some(cached_bytes)) = cache.load(&key) {
+            CacheKey::new(input_hash, options.platform.to_string(), config_hash)
+        });
+
+        // Check artifact cache for a previously compiled result.
+        if let (Some(cache), Some(key)) = (session.cache().as_ref(), cache_key.as_ref()) {
+            if let Ok(Some(cached_bytes)) = cache.load(key) {
                 if let Ok(cached_output) = String::from_utf8(cached_bytes) {
                     return Ok(CompileResult {
                         output: cached_output,
@@ -354,18 +354,16 @@ impl Compiler {
         if let Some(ref sheet) = stylesheet {
             resolver.add_stylesheet(sheet.clone());
         }
-        let style_map: HashMap<NodeId, ComputedStyle> = ast
-            .nodes
-            .iter()
-            .map(|node| {
-                let style = node
-                    .element
-                    .as_ref()
-                    .map(|el| resolver.resolve_with_context(el, node, &ast.nodes, None).style)
-                    .unwrap_or_default();
-                (node.id, style)
-            })
-            .collect();
+        let mut style_map: HashMap<NodeId, ComputedStyle> =
+            HashMap::with_capacity(ast.nodes.len());
+        for node in &ast.nodes {
+            let style = node
+                .element
+                .as_ref()
+                .map(|el| resolver.resolve_with_context(el, node, &ast.nodes, None).style)
+                .unwrap_or_default();
+            style_map.insert(node.id, style);
+        }
         #[cfg(feature = "events")]
         {
             let styled_doc = motarjim_ast::StyledDocument {
@@ -410,13 +408,7 @@ impl Compiler {
         let ir_builder = IrBuilder::new();
         let mut ir_diag = motarjim_diag::DiagnosticBag::new();
         let ir = ir_builder.build(&ast, &style_map, &mut ir_diag, &breakpoints);
-        for diag in ir_diag.into_diagnostics() {
-            all_diagnostics.push(Diagnostic::new(
-                diag.severity,
-                diag.code,
-                &diag.message,
-            ));
-        }
+        all_diagnostics.extend(ir_diag.into_diagnostics());
         #[cfg(feature = "events")]
         self.emit_event(event::CompilerEvent::AfterIr {
             result: Ok(ir.clone()),
@@ -506,16 +498,9 @@ impl Compiler {
             return Err(all_diagnostics);
         }
 
-        // Store the compiled output in the artifact cache.
-        if let Some(cache) = session.cache() {
-            let input_hash = sha256(input.as_bytes());
-            let config_hash = sha256(format!("{:?}", session.config()).as_bytes());
-            let key = CacheKey::new(
-                input_hash,
-                options.platform.to_string(),
-                config_hash,
-            );
-            let _ = cache.store(&key, output.as_bytes());
+        // Store the compiled output in the artifact cache using the precomputed key.
+        if let (Some(cache), Some(key)) = (session.cache().as_ref(), cache_key.as_ref()) {
+            let _ = cache.store(key, output.as_bytes());
         }
 
         Ok(CompileResult {
