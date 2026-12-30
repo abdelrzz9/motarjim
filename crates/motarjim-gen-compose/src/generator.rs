@@ -313,19 +313,24 @@ impl ComposeGenerator {
 
     /// Emits a Button composable.
     fn emit_button(&self, tree: &IrTree, node: &IrNode, w: &mut CodeWriter) {
+        let on_click = node
+            .events
+            .iter()
+            .find(|e| e.event_type == "click")
+            .and_then(|e| e.js_binding.as_deref())
+            .map_or_else(
+                || "Button(onClick = { }) {".to_string(),
+                |binding| format!("Button(onClick = {{ /* {binding} */ }}) {{"),
+            );
+        w.write_line(&on_click);
+        w.indent();
         if node.children.is_empty() {
-            w.write_line("Button(onClick = { }) {");
-            w.indent();
             w.write_line("Text(\"Button\")");
-            w.dedent();
-            w.write_line("}");
         } else {
-            w.write_line("Button(onClick = { }) {");
-            w.indent();
             self.emit_children(tree, &node.children, w);
-            w.dedent();
-            w.write_line("}");
         }
+        w.dedent();
+        w.write_line("}");
     }
 
     /// Escapes a string for safe embedding inside a double-quoted Kotlin string literal.

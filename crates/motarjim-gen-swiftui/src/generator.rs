@@ -202,30 +202,28 @@ impl SwiftUIGenerator {
 
     /// Emits a Button view.
     fn emit_button(&self, tree: &IrTree, node: &IrNode, w: &mut CodeWriter) {
+        let click_binding = node
+            .events
+            .iter()
+            .find(|e| e.event_type == "click")
+            .and_then(|e| e.js_binding.as_deref());
+
         if node.children.is_empty() {
-            w.write_line("Button(\"Button\") { }");
-        } else {
-            // Collect text for button label
-            let label_text = node.children.iter().find_map(|cid| {
-                tree.nodes
-                    .iter()
-                    .find(|n| n.id == *cid && matches!(n.semantic, SemanticIr::Text))
-            });
-            if let Some(text_node) = label_text {
-                // Use text content literally for simple buttons
-                let _ = text_node;
-                w.write_line("Button(action: { }) {");
-                w.indent();
-                self.emit_children(tree, &node.children, w);
-                w.dedent();
-                w.write_line("}");
+            if let Some(binding) = click_binding {
+                w.write_line(&format!("Button(\"Button\") {{ /* {binding} */ }}"));
             } else {
-                w.write_line("Button(action: { }) {");
-                w.indent();
-                self.emit_children(tree, &node.children, w);
-                w.dedent();
-                w.write_line("}");
+                w.write_line("Button(\"Button\") { }");
             }
+        } else {
+            let header = click_binding.map_or_else(
+                || "Button(action: { }) {".to_string(),
+                |binding| format!("Button(action: {{ /* {binding} */ }}) {{"),
+            );
+            w.write_line(&header);
+            w.indent();
+            self.emit_children(tree, &node.children, w);
+            w.dedent();
+            w.write_line("}");
         }
     }
 

@@ -297,9 +297,18 @@ impl FlutterGenerator {
 
     /// Emits an `ElevatedButton`.
     fn emit_button(&self, tree: &IrTree, node: &IrNode, w: &mut CodeWriter) {
+        let on_pressed = node
+            .events
+            .iter()
+            .find(|e| e.event_type == "click")
+            .and_then(|e| e.js_binding.as_deref())
+            .map_or_else(
+                || "onPressed: () {},".to_string(),
+                |binding| format!("onPressed: () {{ /* {binding} */ }},"),
+            );
         w.write_line("ElevatedButton(");
         w.indent();
-        w.write_line("onPressed: () {},");
+        w.write_line(&on_pressed);
         if node.children.is_empty() {
             w.write_line("child: const Text('Button'),");
         } else {
