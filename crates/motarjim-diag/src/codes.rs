@@ -76,6 +76,10 @@ pub const IR_HEADING_LEVEL_INVALID: DiagnosticCode =
 pub const IR_ARIA_LABELLEDBY_UNRESOLVED: DiagnosticCode =
     DiagnosticCode::new(402, "Unresolved aria-labelledby reference");
 
+/// An unknown or custom semantic element was encountered during IR building.
+pub const IR_UNKNOWN_ELEMENT: DiagnosticCode =
+    DiagnosticCode::new(403, "Unknown semantic element");
+
 // Generator codes (E0500-E0599)
 
 /// An unsupported feature for the target platform.

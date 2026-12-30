@@ -55,10 +55,23 @@ impl IrBuilder {
         };
 
         for html_node in &doc.nodes {
-            let computed_style = styles.get(&html_node.id).cloned().unwrap_or_default();
+            let mut computed_style = styles.get(&html_node.id).cloned().unwrap_or_default();
+            let is_non_visual = html_node.element.as_ref().is_some_and(|el| {
+                matches!(
+                    el.tag_name.to_ascii_lowercase().as_str(),
+                    "head" | "meta" | "title" | "style" | "script" | "link" | "noscript" | "base" | "template"
+                )
+            });
+            if is_non_visual {
+                computed_style.display = DisplayType::None;
+            }
 
             let semantic = self.semantic_analyzer.infer(html_node);
-            let layout = self.layout_inferrer.infer(&computed_style);
+            let layout = if is_non_visual {
+                LayoutIr::None
+            } else {
+                self.layout_inferrer.infer(&computed_style)
+            };
             let responsive = self.responsive_inferrer.infer(html_node, &computed_style, breakpoints);
             let accessibility = self.accessibility_inferrer.infer(html_node, doc, &id_map);
 
@@ -107,12 +120,14 @@ impl IrBuilder {
                 });
             }
 
-            // Emit diagnostic for unknown/custom semantic roles
-            if let SemanticIr::Custom(ref name) = semantic {
-                diagnostics.push_warning(
-                    motarjim_diag::codes::A11Y_MISSING_ALT,
-                    format!("Unknown semantic role '{name}' for element"),
-                );
+            // Emit diagnostic for unknown/custom semantic roles (ignore non-visual metadata tags)
+            if !is_non_visual {
+                if let SemanticIr::Custom(ref name) = semantic {
+                    diagnostics.push_warning(
+                        motarjim_diag::codes::IR_UNKNOWN_ELEMENT,
+                        format!("Unknown semantic role '{name}' for element"),
+                    );
+                }
             }
 
             // Emit diagnostic for invalid heading levels (HTML only defines h1-h6)
@@ -336,5 +351,48 @@ mod builder_extra_tests {
         assert_eq!(btn.events[0].event_type.as_str(), "click");
         assert_eq!(btn.events[0].js_binding.as_deref(), Some("handleClick()"));
         assert_eq!(btn.events[1].event_type.as_str(), "focus");
+    }
+
+    #[test]
+    fn non_visual_metadata_elements_are_marked_hidden() {
+        let mut doc = Document::new();
+        doc.nodes.push(HtmlNode {
+            id: NodeId(0),
+            node_type: NodeType::Document,
+            element: None,
+            value: None,
+            children: SmallVec::from_slice(&[NodeId(1), NodeId(2)]),
+            parent: None,
+            depth: 0,
+            document_type: None,
+        });
+        doc.nodes.push(HtmlNode {
+            id: NodeId(1),
+            node_type: NodeType::Element,
+            element: Some(Element::new("style")),
+            value: None,
+            children: SmallVec::new(),
+            parent: Some(NodeId(0)),
+            depth: 1,
+            document_type: None,
+        });
+        doc.nodes.push(HtmlNode {
+            id: NodeId(2),
+            node_type: NodeType::Element,
+            element: Some(Element::new("script")),
+            value: None,
+            children: SmallVec::new(),
+            parent: Some(NodeId(0)),
+            depth: 1,
+            document_type: None,
+        });
+        doc.root_id = NodeId(0);
+
+        let mut diag = DiagnosticBag::new();
+        let tree = IrBuilder::new().build(&doc, &HashMap::new(), &mut diag, &[]);
+        assert!(diag.is_empty(), "non-visual metadata tags should not emit unknown-element warnings");
+        let style_node = tree.nodes.iter().find(|n| n.id == NodeId(1)).unwrap();
+        assert_eq!(style_node.layout, LayoutIr::None);
+        assert_eq!(style_node.computed_style.display, DisplayType::None);
     }
 }
