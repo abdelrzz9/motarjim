@@ -47,7 +47,12 @@ impl AccessibilityInferrer {
                 // Try to resolve aria-labelledby reference
                 if let Some(labelledby) = element.get_attribute("aria-labelledby") {
                     if let Some(&target_id) = id_map.get(labelledby) {
-                        if let Some(target_node) = doc.nodes.iter().find(|n| n.id == target_id) {
+                        let target_node = doc
+                            .nodes
+                            .get(target_id.0 as usize)
+                            .filter(|n| n.id == target_id)
+                            .or_else(|| doc.nodes.iter().find(|n| n.id == target_id));
+                        if let Some(target_node) = target_node {
                             extract_text_content(target_node)
                         } else {
                             Some(labelledby.to_string())
