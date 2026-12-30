@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use motarjim_config::Config;
-use motarjim_core::{CompileOptions, Compiler};
+use motarjim_driver::{CompileOptions, Compiler};
 use motarjim_fs::VirtualFileSystem;
 
 fn main() {

@@ -13,7 +13,7 @@
 //! # Examples
 //!
 //! ```
-//! use motarjim_core::event::{CompilerEvent, EventBus, EventHandler};
+//! use motarjim_driver::event::{CompilerEvent, EventBus, EventHandler};
 //!
 //! struct Logger;
 //! impl EventHandler for Logger {
@@ -135,7 +135,7 @@ pub trait EventHandler: Send + Sync {
 /// # Examples
 ///
 /// ```
-/// use motarjim_core::event::{CompilerEvent, EventBus, EventHandler};
+/// use motarjim_driver::event::{CompilerEvent, EventBus, EventHandler};
 ///
 /// struct MyHandler;
 /// impl EventHandler for MyHandler {

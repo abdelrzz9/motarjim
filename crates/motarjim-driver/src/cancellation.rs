@@ -4,7 +4,7 @@
 //! throughout the compilation pipeline.
 //!
 //! This module re-exports from [`motarjim_session`] so that consumers using
-//! `motarjim_core::cancellation::CancelToken` continue to work.
+//! `motarjim_driver::cancellation::CancelToken` continue to work.
 
 pub use motarjim_session::{CancelToken, Cancelled};
 
