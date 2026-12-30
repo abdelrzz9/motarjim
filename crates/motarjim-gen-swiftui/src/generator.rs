@@ -19,7 +19,7 @@ impl SwiftUIGenerator {
         w.write_line("import SwiftUI");
         w.blank_line();
 
-        if let Some(root) = tree.nodes.iter().find(|n| n.id == tree.root_id) {
+        if let Some(root) = tree.root() {
             self.emit_root(tree, root, &mut w);
         }
 
@@ -266,7 +266,7 @@ impl SwiftUIGenerator {
             }
         }
         for child_id in &node.children {
-            if let Some(child) = tree.nodes.iter().find(|n| n.id == *child_id) {
+            if let Some(child) = tree.get_node(*child_id) {
                 if let Some(ref t) = child.text {
                     let trimmed = t.trim();
                     if !trimmed.is_empty() {
@@ -511,7 +511,7 @@ impl SwiftUIGenerator {
     /// Emits all children of a node.
     fn emit_children(&self, tree: &IrTree, children: &[NodeId], w: &mut CodeWriter) {
         for child_id in children {
-            if let Some(child) = tree.nodes.iter().find(|n| n.id == *child_id) {
+            if let Some(child) = tree.get_node(*child_id) {
                 self.emit_widget(tree, child, w);
             }
         }
@@ -520,7 +520,7 @@ impl SwiftUIGenerator {
     /// Emits specific child IDs.
     fn emit_children_for_ids(&self, tree: &IrTree, ids: &[NodeId], w: &mut CodeWriter) {
         for child_id in ids {
-            if let Some(child) = tree.nodes.iter().find(|n| n.id == *child_id) {
+            if let Some(child) = tree.get_node(*child_id) {
                 self.emit_widget(tree, child, w);
             }
         }
