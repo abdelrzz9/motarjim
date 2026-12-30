@@ -8,5 +8,7 @@
 //! and [`SourceMap`] for managing source texts and resolving spans.
 
 pub mod line_index;
+pub mod source_file;
 
 pub use line_index::{LineCol, LineColUtf16, LineIndex};
+pub use source_file::SourceFile;
