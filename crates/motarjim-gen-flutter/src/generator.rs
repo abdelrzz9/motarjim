@@ -15,7 +15,7 @@ impl FlutterGenerator {
     /// Generates Dart code from the given IR tree.
     #[must_use]
     pub fn generate(&self, tree: &IrTree) -> String {
-        let mut w = CodeWriter::new(2);
+        let mut w = CodeWriter::with_capacity(2, tree.nodes.len().saturating_mul(64).max(256));
         w.write_line("import 'package:flutter/material.dart';");
         w.blank_line();
 

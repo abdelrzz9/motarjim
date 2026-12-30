@@ -15,7 +15,7 @@ impl SwiftUIGenerator {
     /// Generates Swift code from the given IR tree.
     #[must_use]
     pub fn generate(&self, tree: &IrTree) -> String {
-        let mut w = CodeWriter::new(4);
+        let mut w = CodeWriter::with_capacity(4, tree.nodes.len().saturating_mul(64).max(256));
         w.write_line("import SwiftUI");
         w.blank_line();
 
