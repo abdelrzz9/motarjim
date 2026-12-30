@@ -323,9 +323,26 @@ impl ComposeGenerator {
         }
     }
 
+    /// Escapes a string for safe embedding inside a double-quoted Kotlin string literal.
+    fn escape_kotlin_string(s: &str) -> String {
+        let mut out = String::with_capacity(s.len());
+        for ch in s.chars() {
+            match ch {
+                '\\' => out.push_str("\\\\"),
+                '"' => out.push_str("\\\""),
+                '$' => out.push_str("\\$"),
+                '\n' => out.push_str("\\n"),
+                '\r' => out.push_str("\\r"),
+                '\t' => out.push_str("\\t"),
+                _ => out.push(ch),
+            }
+        }
+        out
+    }
+
     /// Emits a Text composable.
     fn emit_text(&self, tree: &IrTree, node: &IrNode, w: &mut CodeWriter) {
-        let text = self.collect_text(tree, node);
+        let text = Self::escape_kotlin_string(&self.collect_text(tree, node));
         w.write_line(&format!("Text(\"{text}\")"));
     }
 
@@ -339,7 +356,7 @@ impl ComposeGenerator {
             5 => "18",
             _ => "16",
         };
-        let text = self.collect_text(tree, node);
+        let text = Self::escape_kotlin_string(&self.collect_text(tree, node));
         w.write_line(&format!(
             "Text(text = \"{text}\", fontSize = {size}.sp, fontWeight = FontWeight.Bold)"
         ));
