@@ -27,6 +27,10 @@ use smol_str::SmolStr;
 pub mod arena;
 /// High-Level Intermediate Representation (HIR) types.
 pub mod hir;
+/// Low-Level Intermediate Representation (LIR) types and lowering.
+pub mod lir;
+/// Mid-Level Intermediate Representation (MIR) types and lowering.
+pub mod mir;
 
 pub use hir::{
     BreakpointCategory, BreakpointRange, EventHandler, HintType, IrNode, IrTree, LayoutIr,
