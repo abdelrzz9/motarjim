@@ -74,6 +74,9 @@ impl StyleResolver {
         element: &Element,
         parent: Option<&ComputedValues>,
     ) -> ComputedValues {
+        if self.stylesheets.is_empty() && parent.is_none() {
+            return ComputedValues::default();
+        }
         let mut cascade = Cascade::new();
 
         for sheet in &self.stylesheets {
@@ -97,6 +100,9 @@ impl StyleResolver {
         nodes: &[HtmlNode],
         parent: Option<&ComputedValues>,
     ) -> ComputedValues {
+        if self.stylesheets.is_empty() && parent.is_none() {
+            return ComputedValues::default();
+        }
         let mut cascade = Cascade::new();
 
         for sheet in &self.stylesheets {
