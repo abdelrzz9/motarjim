@@ -13,7 +13,7 @@ use std::sync::Arc;
 
 use clap::{Parser, Subcommand};
 use motarjim_config::{Config, OutputFormat};
-use motarjim_driver::{CompileOptions, Compiler};
+use motarjim_driver::{compile_file_with_session, CompileOptions, Session};
 use motarjim_diag::{Diagnostic, Severity};
 use motarjim_fs::RealFileSystem;
 
@@ -117,7 +117,7 @@ fn cmd_compile(
     let platform = parse_platform(platform)?;
     let config = load_config();
     let fs = Arc::new(RealFileSystem::new());
-    let compiler = Compiler::new(config, fs);
+    let session = Session::new(config, fs);
 
     let options = CompileOptions {
         platform,
@@ -126,7 +126,7 @@ fn cmd_compile(
         strict,
     };
 
-    match compiler.compile_file(input, &options) {
+    match compile_file_with_session(&session, input, &options) {
         Ok(result) => {
             if let Some(out_path) = output {
                 std::fs::write(out_path, &result.output)?;
@@ -208,14 +208,14 @@ fn cmd_check(input: &Path) -> Result<i32, Box<dyn Error>> {
 
     let config = load_config();
     let fs = Arc::new(RealFileSystem::new());
-    let compiler = Compiler::new(config, fs);
+    let session = Session::new(config, fs);
 
     let options = CompileOptions {
         strict: true,
         ..CompileOptions::default()
     };
 
-    match compiler.compile_file(input, &options) {
+    match compile_file_with_session(&session, input, &options) {
         Ok(result) => {
             if !result.diagnostics.is_empty() {
                 print_diagnostics(&result.diagnostics);

@@ -8,7 +8,7 @@
 #![warn(clippy::all)]
 #![allow(clippy::pedantic, clippy::nursery)]
 
-use motarjim_driver::{CompileOptions, Compiler};
+use motarjim_driver::{CompileOptions, Compiler, Session};
 use wasm_bindgen::prelude::*;
 
 /// WASM wrapper for the Motarjim compiler.
@@ -34,8 +34,8 @@ impl WasmCompiler {
     #[must_use]
     pub fn new() -> Self {
         let config = motarjim_config::Config::new();
-        let fs = std::sync::Arc::new(motarjim_fs::RealFileSystem);
-        let inner = Compiler::new(config.clone(), fs);
+        let fs = std::sync::Arc::new(motarjim_fs::VirtualFileSystem::new());
+        let inner = Compiler::with_session(Session::new(config.clone(), fs));
         Self { inner, config }
     }
 
