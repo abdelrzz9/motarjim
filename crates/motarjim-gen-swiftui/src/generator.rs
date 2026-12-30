@@ -136,17 +136,21 @@ impl SwiftUIGenerator {
     fn emit_navigation(&self, tree: &IrTree, node: &IrNode, w: &mut CodeWriter) {
         w.write_line("NavigationStack {");
         w.indent();
-        let non_bar_ids: Vec<NodeId> = node
-            .children
-            .iter()
-            .filter(|cid| {
-                !tree
-                    .nodes
-                    .iter()
-                    .any(|n| n.id == **cid && n.semantic == SemanticIr::NavigationBar)
-            })
-            .copied()
-            .collect();
+        let mut non_bar_ids: Vec<NodeId> = Vec::with_capacity(node.children.len());
+        let mut nav_bar_title: Option<&str> = None;
+        let mut has_nav_bar = false;
+        for &cid in &node.children {
+            if let Some(child) = tree.get_node(cid) {
+                if child.semantic == SemanticIr::NavigationBar {
+                    has_nav_bar = true;
+                    if nav_bar_title.is_none() {
+                        nav_bar_title = child.text.as_deref();
+                    }
+                    continue;
+                }
+            }
+            non_bar_ids.push(cid);
+        }
         if !non_bar_ids.is_empty() {
             w.write_line("List {");
             w.indent();
@@ -154,20 +158,8 @@ impl SwiftUIGenerator {
             w.dedent();
             w.write_line("}");
         }
-        if node.children.iter().any(|cid| {
-            tree.nodes
-                .iter()
-                .any(|n| n.id == *cid && n.semantic == SemanticIr::NavigationBar)
-        }) {
-            let title = tree
-                .nodes
-                .iter()
-                .find(|n| {
-                    node.children.contains(&n.id)
-                        && n.semantic == SemanticIr::NavigationBar
-                })
-                .and_then(|n| n.text.as_deref())
-                .unwrap_or("Navigation");
+        if has_nav_bar {
+            let title = Self::escape_swift_string(nav_bar_title.unwrap_or("Navigation"));
             w.write_line(&format!(".navigationTitle(\"{title}\")"));
         }
         w.dedent();
@@ -210,36 +202,50 @@ impl SwiftUIGenerator {
 
     /// Emits a Button view.
     fn emit_button(&self, tree: &IrTree, node: &IrNode, w: &mut CodeWriter) {
+        let click_binding = node
+            .events
+            .iter()
+            .find(|e| e.event_type == "click")
+            .and_then(|e| e.js_binding.as_deref());
+
         if node.children.is_empty() {
-            w.write_line("Button(\"Button\") { }");
-        } else {
-            // Collect text for button label
-            let label_text = node.children.iter().find_map(|cid| {
-                tree.nodes
-                    .iter()
-                    .find(|n| n.id == *cid && matches!(n.semantic, SemanticIr::Text))
-            });
-            if let Some(text_node) = label_text {
-                // Use text content literally for simple buttons
-                let _ = text_node;
-                w.write_line("Button(action: { }) {");
-                w.indent();
-                self.emit_children(tree, &node.children, w);
-                w.dedent();
-                w.write_line("}");
+            if let Some(binding) = click_binding {
+                w.write_line(&format!("Button(\"Button\") {{ /* {binding} */ }}"));
             } else {
-                w.write_line("Button(action: { }) {");
-                w.indent();
-                self.emit_children(tree, &node.children, w);
-                w.dedent();
-                w.write_line("}");
+                w.write_line("Button(\"Button\") { }");
+            }
+        } else {
+            let header = click_binding.map_or_else(
+                || "Button(action: { }) {".to_string(),
+                |binding| format!("Button(action: {{ /* {binding} */ }}) {{"),
+            );
+            w.write_line(&header);
+            w.indent();
+            self.emit_children(tree, &node.children, w);
+            w.dedent();
+            w.write_line("}");
+        }
+    }
+
+    /// Escapes a string for safe embedding inside a double-quoted Swift string literal.
+    fn escape_swift_string(s: &str) -> String {
+        let mut out = String::with_capacity(s.len());
+        for ch in s.chars() {
+            match ch {
+                '\\' => out.push_str("\\\\"),
+                '"' => out.push_str("\\\""),
+                '\n' => out.push_str("\\n"),
+                '\r' => out.push_str("\\r"),
+                '\t' => out.push_str("\\t"),
+                _ => out.push(ch),
             }
         }
+        out
     }
 
     /// Emits a Text view.
     fn emit_text(&self, tree: &IrTree, node: &IrNode, w: &mut CodeWriter) {
-        let text = self.collect_text(tree, node);
+        let text = Self::escape_swift_string(&self.collect_text(tree, node));
         w.write_line(&format!("Text(\"{text}\")"));
     }
 
@@ -253,7 +259,7 @@ impl SwiftUIGenerator {
             5 => "headline",
             _ => "body",
         };
-        let text = self.collect_text(tree, node);
+        let text = Self::escape_swift_string(&self.collect_text(tree, node));
         w.write_line(&format!("Text(\"{text}\").font(.{font}).bold()"));
     }
 

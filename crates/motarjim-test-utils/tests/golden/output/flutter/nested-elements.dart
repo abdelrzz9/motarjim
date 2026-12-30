@@ -11,7 +11,6 @@ class GeneratedPage extends StatelessWidget {
           child: Column(
             children: [
               Text('Text'),
-              Text('Text'),
               const Spacer(),
             ],
           ),

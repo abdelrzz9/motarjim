@@ -225,9 +225,8 @@ impl ComposeGenerator {
         w.write_line("Scaffold(");
         w.indent();
         let has_bar = node.children.iter().any(|cid| {
-            tree.nodes
-                .iter()
-                .any(|n| n.id == *cid && n.semantic == SemanticIr::NavigationBar)
+            tree.get_node(*cid)
+                .is_some_and(|n| n.semantic == SemanticIr::NavigationBar)
         });
         if has_bar {
             w.write_line("topBar = {");
@@ -244,10 +243,8 @@ impl ComposeGenerator {
             .children
             .iter()
             .filter(|cid| {
-                !tree
-                    .nodes
-                    .iter()
-                    .any(|n| n.id == **cid && n.semantic == SemanticIr::NavigationBar)
+                tree.get_node(**cid)
+                    .is_none_or(|n| n.semantic != SemanticIr::NavigationBar)
             })
             .copied()
             .collect();
@@ -271,15 +268,23 @@ impl ComposeGenerator {
 
     /// Emits a Hero section.
     fn emit_hero(&self, tree: &IrTree, node: &IrNode, w: &mut CodeWriter) {
+        let bg_color = node
+            .computed_style
+            .background
+            .as_ref()
+            .and_then(|bg| bg.color.as_deref())
+            .or(node.computed_style.color.as_deref());
+        let modifier = if let Some(color) = bg_color {
+            format!(
+                "Modifier.fillMaxWidth().background({}).padding(24.dp)",
+                self.format_color_compose(color)
+            )
+        } else {
+            "Modifier.fillMaxWidth().padding(24.dp)".to_string()
+        };
         w.write_line("Box(");
         w.indent();
-        w.write_line("modifier = Modifier.fillMaxWidth().padding(24.dp),");
-        if let Some(ref color) = node.computed_style.color {
-            w.write_line(&format!(
-                "background = {},",
-                self.format_color_compose(color)
-            ));
-        }
+        w.write_line(&format!("modifier = {modifier},"));
         w.write_line("contentAlignment = Alignment.Center");
         w.dedent();
         w.write_line(") {");
@@ -308,24 +313,46 @@ impl ComposeGenerator {
 
     /// Emits a Button composable.
     fn emit_button(&self, tree: &IrTree, node: &IrNode, w: &mut CodeWriter) {
+        let on_click = node
+            .events
+            .iter()
+            .find(|e| e.event_type == "click")
+            .and_then(|e| e.js_binding.as_deref())
+            .map_or_else(
+                || "Button(onClick = { }) {".to_string(),
+                |binding| format!("Button(onClick = {{ /* {binding} */ }}) {{"),
+            );
+        w.write_line(&on_click);
+        w.indent();
         if node.children.is_empty() {
-            w.write_line("Button(onClick = { }) {");
-            w.indent();
             w.write_line("Text(\"Button\")");
-            w.dedent();
-            w.write_line("}");
         } else {
-            w.write_line("Button(onClick = { }) {");
-            w.indent();
             self.emit_children(tree, &node.children, w);
-            w.dedent();
-            w.write_line("}");
         }
+        w.dedent();
+        w.write_line("}");
+    }
+
+    /// Escapes a string for safe embedding inside a double-quoted Kotlin string literal.
+    fn escape_kotlin_string(s: &str) -> String {
+        let mut out = String::with_capacity(s.len());
+        for ch in s.chars() {
+            match ch {
+                '\\' => out.push_str("\\\\"),
+                '"' => out.push_str("\\\""),
+                '$' => out.push_str("\\$"),
+                '\n' => out.push_str("\\n"),
+                '\r' => out.push_str("\\r"),
+                '\t' => out.push_str("\\t"),
+                _ => out.push(ch),
+            }
+        }
+        out
     }
 
     /// Emits a Text composable.
     fn emit_text(&self, tree: &IrTree, node: &IrNode, w: &mut CodeWriter) {
-        let text = self.collect_text(tree, node);
+        let text = Self::escape_kotlin_string(&self.collect_text(tree, node));
         w.write_line(&format!("Text(\"{text}\")"));
     }
 
@@ -339,7 +366,7 @@ impl ComposeGenerator {
             5 => "18",
             _ => "16",
         };
-        let text = self.collect_text(tree, node);
+        let text = Self::escape_kotlin_string(&self.collect_text(tree, node));
         w.write_line(&format!(
             "Text(text = \"{text}\", fontSize = {size}.sp, fontWeight = FontWeight.Bold)"
         ));

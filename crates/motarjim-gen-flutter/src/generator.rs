@@ -203,9 +203,8 @@ impl FlutterGenerator {
         w.indent();
         // Look for a NavigationBar child and emit as AppBar
         let has_app_bar = node.children.iter().any(|cid| {
-            tree.nodes
-                .iter()
-                .any(|n| n.id == *cid && n.semantic == SemanticIr::NavigationBar)
+            tree.get_node(*cid)
+                .is_some_and(|n| n.semantic == SemanticIr::NavigationBar)
         });
         if has_app_bar {
             w.write_line("appBar: AppBar(");
@@ -219,10 +218,8 @@ impl FlutterGenerator {
                 .children
                 .iter()
                 .filter(|cid| {
-                    !tree
-                        .nodes
-                        .iter()
-                        .any(|n| n.id == **cid && n.semantic == SemanticIr::NavigationBar)
+                    tree.get_node(**cid)
+                        .is_none_or(|n| n.semantic != SemanticIr::NavigationBar)
                 })
                 .copied()
                 .collect();
@@ -243,9 +240,8 @@ impl FlutterGenerator {
         w.indent();
         // Look for text children as title
         let title_text = node.children.iter().find_map(|cid| {
-            tree.nodes.iter().find(|n| {
-                n.id == *cid && matches!(n.semantic, SemanticIr::Text | SemanticIr::Heading { .. })
-            })
+            tree.get_node(*cid)
+                .filter(|n| matches!(n.semantic, SemanticIr::Text | SemanticIr::Heading { .. }))
         });
         if title_text.is_some() {
             w.write_line("title: ");
@@ -301,9 +297,18 @@ impl FlutterGenerator {
 
     /// Emits an `ElevatedButton`.
     fn emit_button(&self, tree: &IrTree, node: &IrNode, w: &mut CodeWriter) {
+        let on_pressed = node
+            .events
+            .iter()
+            .find(|e| e.event_type == "click")
+            .and_then(|e| e.js_binding.as_deref())
+            .map_or_else(
+                || "onPressed: () {},".to_string(),
+                |binding| format!("onPressed: () {{ /* {binding} */ }},"),
+            );
         w.write_line("ElevatedButton(");
         w.indent();
-        w.write_line("onPressed: () {},");
+        w.write_line(&on_pressed);
         if node.children.is_empty() {
             w.write_line("child: const Text('Button'),");
         } else {
@@ -316,9 +321,26 @@ impl FlutterGenerator {
         w.write_line("),");
     }
 
+    /// Escapes a string for safe embedding inside a single-quoted Dart string literal.
+    fn escape_dart_string(s: &str) -> String {
+        let mut out = String::with_capacity(s.len());
+        for ch in s.chars() {
+            match ch {
+                '\\' => out.push_str("\\\\"),
+                '\'' => out.push_str("\\'"),
+                '$' => out.push_str("\\$"),
+                '\n' => out.push_str("\\n"),
+                '\r' => out.push_str("\\r"),
+                '\t' => out.push_str("\\t"),
+                _ => out.push(ch),
+            }
+        }
+        out
+    }
+
     /// Emits a Text widget.
     fn emit_text(&self, tree: &IrTree, node: &IrNode, w: &mut CodeWriter) {
-        let text = self.collect_text(tree, node);
+        let text = Self::escape_dart_string(&self.collect_text(tree, node));
         w.write_line(&format!("Text('{text}'),"));
     }
 
@@ -332,7 +354,7 @@ impl FlutterGenerator {
             5 => "18.0",
             _ => "16.0",
         };
-        let text = self.collect_text(tree, node);
+        let text = Self::escape_dart_string(&self.collect_text(tree, node));
         w.write_line("Text(");
         w.indent();
         w.write_line(&format!("'{text}',"));

@@ -558,22 +558,35 @@ impl Pass for FlattenNestedContainers {
             }
 
             for (parent_id, child_id) in &to_flatten {
+                // Re-verify parent and child are still live and linked; earlier
+                // iterations in the same batch may have already detached `parent_id`.
+                let still_linked = tree.get_node(*parent_id).is_some_and(|p| {
+                    p.parent.is_some() && p.children.len() == 1 && p.children[0] == *child_id
+                }) && tree
+                    .get_node(*child_id)
+                    .is_some_and(|c| c.parent == Some(*parent_id));
+                if !still_linked {
+                    continue;
+                }
+
                 let grandchild_ids: SmallVec<[NodeId; 4]> = tree
-                    .nodes
-                    .get(child_id.0 as usize)
+                    .get_node(*child_id)
                     .map(|c| c.children.clone())
                     .unwrap_or_default();
 
-                if let Some(parent) = tree.nodes.get_mut(parent_id.0 as usize) {
+                if let Some(parent) = tree.get_node_mut(*parent_id) {
                     parent.children = grandchild_ids.clone();
                 }
                 for &gcid in &grandchild_ids {
-                    if let Some(gc) = tree.nodes.get_mut(gcid.0 as usize) {
+                    if let Some(gc) = tree.get_node_mut(gcid) {
                         gc.parent = Some(*parent_id);
                     }
                 }
 
-                remove_node(tree, *child_id);
+                if let Some(child) = tree.get_node_mut(*child_id) {
+                    child.parent = None;
+                    child.children.clear();
+                }
                 flattened += 1;
             }
         }
@@ -672,50 +685,33 @@ impl Pass for InlineConstantValues {
             }
 
             for &parent_id in &to_inline {
-                let child_id: Option<NodeId> = tree
-                    .nodes
-                    .get(parent_id.0 as usize)
-                    .and_then(|n| n.children.first().copied());
-                let Some(child_id) = child_id else {
+                let Some(parent_node) = tree.get_node(parent_id) else {
                     continue;
                 };
-
-                let grandchild_ids: SmallVec<[NodeId; 4]> = tree
-                    .nodes
-                    .get(child_id.0 as usize)
-                    .map(|c| c.children.clone())
-                    .unwrap_or_default();
-
-                let grandparent_id: Option<NodeId> =
-                    tree.nodes.get(parent_id.0 as usize).and_then(|n| n.parent);
+                if parent_node.parent.is_none() || parent_node.children.len() != 1 {
+                    continue;
+                }
+                let child_id = parent_node.children[0];
+                let grandparent_id = parent_node.parent;
 
                 if let Some(gpid) = grandparent_id {
-                    if let Some(gp) = tree.nodes.get_mut(gpid.0 as usize) {
-                        let mut new_children: SmallVec<[NodeId; 4]> = SmallVec::new();
-                        for &cid in &gp.children {
-                            if cid == parent_id {
-                                new_children.push(child_id);
-                                for &gcid in &grandchild_ids {
-                                    new_children.push(gcid);
-                                }
-                            } else {
-                                new_children.push(cid);
+                    if let Some(gp) = tree.get_node_mut(gpid) {
+                        for cid in &mut gp.children {
+                            if *cid == parent_id {
+                                *cid = child_id;
                             }
                         }
-                        gp.children = new_children;
                     }
 
-                    if let Some(child) = tree.nodes.get_mut(child_id.0 as usize) {
-                        child.parent = grandparent_id;
-                    }
-                    for &gcid in &grandchild_ids {
-                        if let Some(gc) = tree.nodes.get_mut(gcid.0 as usize) {
-                            gc.parent = Some(child_id);
-                        }
+                    if let Some(child) = tree.get_node_mut(child_id) {
+                        child.parent = Some(gpid);
                     }
                 }
 
-                remove_node(tree, parent_id);
+                if let Some(parent_mut) = tree.get_node_mut(parent_id) {
+                    parent_mut.parent = None;
+                    parent_mut.children.clear();
+                }
                 inlined += 1;
             }
         }
