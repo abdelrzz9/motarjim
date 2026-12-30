@@ -10,6 +10,8 @@ import androidx.compose.ui.text.font.FontWeight
 fun GeneratedPage() {
     Column(modifier = Modifier.fillMaxSize()) {
         Box() {
+            Text("Hello World")
+            Spacer(modifier = Modifier.height(8.dp))
         }
     }
 }

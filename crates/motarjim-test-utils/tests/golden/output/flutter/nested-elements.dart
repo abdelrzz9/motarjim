@@ -8,6 +8,13 @@ class GeneratedPage extends StatelessWidget {
     return Scaffold(
       body: 
         Container(
+          child: Column(
+            children: [
+              Text('Text'),
+              Text('Text'),
+              const Spacer(),
+            ],
+          ),
         ),
     );
   }

@@ -10,6 +10,17 @@ import androidx.compose.ui.text.font.FontWeight
 fun GeneratedPage() {
     Column(modifier = Modifier.fillMaxSize()) {
         Box() {
+            Column(modifier = Modifier.padding(16.dp)) {
+                OutlinedTextField(
+                    value = "",
+                    onValueChange = { },
+                    label = { Text("Input") }
+                )
+                Button(onClick = { }) {
+                    Text("Submit")
+                }
+            }
+            Spacer(modifier = Modifier.height(8.dp))
         }
     }
 }

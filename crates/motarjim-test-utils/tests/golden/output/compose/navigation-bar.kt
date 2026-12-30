@@ -10,6 +10,15 @@ import androidx.compose.ui.text.font.FontWeight
 fun GeneratedPage() {
     Column(modifier = Modifier.fillMaxSize()) {
         Box() {
+            Scaffold(
+                content = { paddingValues ->
+                    Column(modifier = Modifier.padding(paddingValues)) {
+                        // Custom composable: link
+                        // Custom composable: link
+                    }
+                },
+            }
+            Spacer(modifier = Modifier.height(8.dp))
         }
     }
 }
