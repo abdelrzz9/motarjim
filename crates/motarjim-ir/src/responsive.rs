@@ -1,5 +1,5 @@
 use crate::*;
-use motarjim_ast_ir::{BreakpointRange, ResponsiveVariant};
+use crate::hir::{BreakpointRange, ResponsiveVariant};
 
 /// Infers responsive breakpoint information from styles and media query breakpoints.
 ///

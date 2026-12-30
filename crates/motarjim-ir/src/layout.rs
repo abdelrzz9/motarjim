@@ -67,7 +67,7 @@ impl LayoutInferrer {
     pub fn promote_tree_aware(
         &self,
         ir_nodes: &mut [IrNode],
-        html_nodes: &[motarjim_ast::HtmlNode],
+        html_nodes: &[motarjim_ast_html::HtmlNode],
     ) {
         // Build a NodeId → html_node index map for quick lookup
         let html_index: std::collections::HashMap<motarjim_ast_html::NodeId, usize> = html_nodes

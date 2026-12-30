@@ -16,16 +16,22 @@
 #![warn(clippy::all)]
 #![allow(clippy::pedantic, clippy::nursery)]
 
-use motarjim_ast::ir::{HintType, IrNode, IrTree, LayoutIr, SemanticIr, TargetHint, TargetIr};
-use motarjim_ast::{Document, Element, HtmlNode, NodeId, NodeType};
 use motarjim_ast_html::{
-    AccessibilityInfo, ComputedStyle, DisplayType, FlexDirection, Overflow, PositionType,
+    AccessibilityInfo, ComputedStyle, DisplayType, Document, Element, FlexDirection, HtmlNode,
+    NodeId, NodeType, Overflow, PositionType,
 };
 use motarjim_diag::DiagnosticBag;
 use smol_str::SmolStr;
 
 /// Generational typed arena for IR nodes.
 pub mod arena;
+/// High-Level Intermediate Representation (HIR) types.
+pub mod hir;
+
+pub use hir::{
+    BreakpointCategory, BreakpointRange, EventHandler, HintType, IrNode, IrTree, LayoutIr,
+    ResponsiveVariant, SemanticIr, TargetHint, TargetIr, TextDirection,
+};
 
 /// Builds an [`IrTree`] from a styled HTML document.
 mod builder;

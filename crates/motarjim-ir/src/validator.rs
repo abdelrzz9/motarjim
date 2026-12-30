@@ -1,5 +1,5 @@
 use crate::*;
-use motarjim_ast_ir::IrTree;
+use crate::hir::IrTree;
 use motarjim_diag::DiagnosticBag;
 use std::collections::HashSet;
 
@@ -129,7 +129,7 @@ impl Default for IrValidator {
 mod tests {
     use super::*;
     use motarjim_ast_html::NodeId;
-    use motarjim_ast_ir::{IrNode, LayoutIr, SemanticIr, TargetIr};
+    use crate::hir::{IrNode, LayoutIr, SemanticIr, TargetIr};
     use smallvec::SmallVec;
     use smol_str::SmolStr;
 

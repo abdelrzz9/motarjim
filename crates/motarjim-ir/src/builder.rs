@@ -1,5 +1,5 @@
 use crate::*;
-use motarjim_ast_ir::{BreakpointRange, TextDirection};
+use crate::hir::{BreakpointRange, TextDirection};
 use std::collections::HashMap;
 
 /// The main IR builder that converts a parsed HTML [`Document`] into an [`IrTree`].
