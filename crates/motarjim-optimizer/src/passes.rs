@@ -185,10 +185,11 @@ impl Pass for MergeAdjacentText {
             .map(|n| n.id)
             .collect();
 
-        let mut merge_ops: Vec<(NodeId, NodeId, String)> = Vec::new();
+        let mut merged_updates: Vec<(NodeId, String)> = Vec::new();
+        let mut to_remove: Vec<NodeId> = Vec::new();
 
         for &parent_id in &parent_ids {
-            let Some(parent) = tree.nodes.get(parent_id.0 as usize) else {
+            let Some(parent) = tree.get_node(parent_id) else {
                 continue;
             };
             let children: SmallVec<[NodeId; 4]> = parent.children.clone();
@@ -210,16 +211,17 @@ impl Pass for MergeAdjacentText {
 
                 if j - i > 1 {
                     let mut merged = String::new();
-                    for k in i..j {
-                        if let Some(n) = tree.nodes.get(children[k].0 as usize) {
+                    for &cid in &children[i..j] {
+                        if let Some(n) = tree.get_node(cid) {
                             if let Some(t) = get_text_content(n) {
                                 merged.push_str(&t);
                             }
                         }
                     }
 
-                    for k in (i + 1..j).rev() {
-                        merge_ops.push((children[i], children[k], merged.clone()));
+                    merged_updates.push((children[i], merged));
+                    for &cid in children[i + 1..j].iter().rev() {
+                        to_remove.push(cid);
                     }
                 }
 
@@ -227,19 +229,23 @@ impl Pass for MergeAdjacentText {
             }
         }
 
-        for (keep_id, remove_id, text) in &merge_ops {
-            if let Some(node) = tree.nodes.get_mut(keep_id.0 as usize) {
-                set_text_content(node, text.clone());
+        for (keep_id, text) in merged_updates {
+            if let Some(node) = tree.get_node_mut(keep_id) {
+                set_text_content(node, text);
                 self.statistics
                     .nodes_modified
                     .fetch_add(1, Ordering::Relaxed);
             }
-            remove_node(tree, *remove_id);
+        }
+
+        let removed_count = to_remove.len();
+        for remove_id in to_remove {
+            remove_node(tree, remove_id);
         }
 
         self.statistics
             .nodes_removed
-            .fetch_add(merge_ops.len(), Ordering::Relaxed);
+            .fetch_add(removed_count, Ordering::Relaxed);
 
         Ok(())
     }
@@ -298,9 +304,9 @@ impl Pass for CollapseWhitespace {
     }
 
     fn run(&self, tree: &mut IrTree, _context: &PassContext) -> Result<(), Vec<Diagnostic>> {
-        let mut to_collapse: Vec<(NodeId, String)> = Vec::new();
+        let mut modified = 0;
 
-        for node in &tree.nodes {
+        for node in &mut tree.nodes {
             self.statistics
                 .nodes_visited
                 .fetch_add(1, Ordering::Relaxed);
@@ -308,17 +314,14 @@ impl Pass for CollapseWhitespace {
                 continue;
             }
             if let Some(text) = get_text_content(node) {
+                if !needs_whitespace_collapse(&text) {
+                    continue;
+                }
                 let collapsed = collapse_whitespace(&text);
                 if collapsed != text {
-                    to_collapse.push((node.id, collapsed));
+                    set_text_content(node, collapsed);
+                    modified += 1;
                 }
-            }
-        }
-
-        let modified = to_collapse.len();
-        for (id, collapsed) in &to_collapse {
-            if let Some(node) = tree.nodes.get_mut(id.0 as usize) {
-                set_text_content(node, collapsed.clone());
             }
         }
 
@@ -328,6 +331,31 @@ impl Pass for CollapseWhitespace {
 
         Ok(())
     }
+}
+
+/// Zero-allocation check for whether a string has leading/trailing whitespace,
+/// non-space whitespace (`\n`, `\t`, `\r`), or consecutive spaces.
+#[inline]
+fn needs_whitespace_collapse(s: &str) -> bool {
+    let bytes = s.as_bytes();
+    if bytes.is_empty() {
+        return false;
+    }
+    if bytes[0].is_ascii_whitespace() || bytes[bytes.len() - 1].is_ascii_whitespace() {
+        return true;
+    }
+    let mut prev_space = false;
+    for ch in s.chars() {
+        if ch.is_whitespace() {
+            if ch != ' ' || prev_space {
+                return true;
+            }
+            prev_space = true;
+        } else {
+            prev_space = false;
+        }
+    }
+    false
 }
 
 // ─── RemoveUnusedStyles ─────────────────────────────────────────────────────

@@ -36,12 +36,26 @@ pub struct CodeWriter {
     line_start: bool,
 }
 
+/// Static 64-space slice for single-`push_str` indentation without char-by-char loops.
+const INDENT_SPACES: &str = "                                                                ";
+
 impl CodeWriter {
     /// Creates a new `CodeWriter` with the given indent size.
     #[must_use]
     pub const fn new(indent_size: usize) -> Self {
         Self {
             buffer: String::new(),
+            indent_level: 0,
+            indent_size,
+            line_start: true,
+        }
+    }
+
+    /// Creates a new `CodeWriter` with pre-allocated buffer capacity to avoid reallocations.
+    #[must_use]
+    pub fn with_capacity(indent_size: usize, capacity: usize) -> Self {
+        Self {
+            buffer: String::with_capacity(capacity),
             indent_level: 0,
             indent_size,
             line_start: true,
@@ -55,31 +69,56 @@ impl CodeWriter {
     }
 
     /// Increases the indentation level.
+    #[inline]
     pub const fn indent(&mut self) {
         self.indent_level += 1;
     }
 
     /// Decreases the indentation level.
+    #[inline]
     pub const fn dedent(&mut self) {
         if self.indent_level > 0 {
             self.indent_level -= 1;
         }
     }
 
-    /// Writes a string without adding a newline.
-    pub fn write(&mut self, s: &str) {
+    /// Writes current indentation spaces if at the start of a line.
+    #[inline]
+    fn write_indent_if_needed(&mut self) {
         if self.line_start {
-            for _ in 0..self.indent_level * self.indent_size {
-                self.buffer.push(' ');
+            let mut remaining = self.indent_level * self.indent_size;
+            while remaining > 0 {
+                let chunk = remaining.min(INDENT_SPACES.len());
+                self.buffer.push_str(&INDENT_SPACES[..chunk]);
+                remaining -= chunk;
             }
             self.line_start = false;
         }
+    }
+
+    /// Writes a string without adding a newline.
+    #[inline]
+    pub fn write(&mut self, s: &str) {
+        self.write_indent_if_needed();
         self.buffer.push_str(s);
     }
 
     /// Writes a string followed by a newline.
+    #[inline]
     pub fn write_line(&mut self, s: &str) {
-        self.write(s);
+        self.write_indent_if_needed();
+        self.buffer.push_str(s);
+        self.buffer.push('\n');
+        self.line_start = true;
+    }
+
+    /// Writes formatted arguments directly into the output buffer followed by a newline,
+    /// avoiding an intermediate `String` allocation.
+    #[inline]
+    pub fn write_line_fmt(&mut self, args: std::fmt::Arguments<'_>) {
+        use std::fmt::Write as _;
+        self.write_indent_if_needed();
+        let _ = self.buffer.write_fmt(args);
         self.buffer.push('\n');
         self.line_start = true;
     }
@@ -96,14 +135,20 @@ impl CodeWriter {
 
     /// Writes a tagged block: `name {` then indent, content, dedent, `}`.
     pub fn write_block(&mut self, header: &str, f: impl FnOnce(&mut Self)) {
-        self.write_line(&format!("{header} {{"));
+        self.write_indent_if_needed();
+        self.buffer.push_str(header);
+        self.buffer.push_str(" {\n");
+        self.line_start = true;
         self.block(f);
         self.write_line("}");
     }
 
     /// Writes a line with a semicolon at the end.
     pub fn write_stmt(&mut self, s: &str) {
-        self.write_line(&format!("{s};"));
+        self.write_indent_if_needed();
+        self.buffer.push_str(s);
+        self.buffer.push_str(";\n");
+        self.line_start = true;
     }
 
     /// Writes a blank line.

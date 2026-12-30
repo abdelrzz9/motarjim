@@ -57,10 +57,16 @@ impl IrBuilder {
         for html_node in &doc.nodes {
             let mut computed_style = styles.get(&html_node.id).cloned().unwrap_or_default();
             let is_non_visual = html_node.element.as_ref().is_some_and(|el| {
-                matches!(
-                    el.tag_name.to_ascii_lowercase().as_str(),
-                    "head" | "meta" | "title" | "style" | "script" | "link" | "noscript" | "base" | "template"
-                )
+                let tag = el.tag_name.as_str();
+                tag.eq_ignore_ascii_case("head")
+                    || tag.eq_ignore_ascii_case("meta")
+                    || tag.eq_ignore_ascii_case("title")
+                    || tag.eq_ignore_ascii_case("style")
+                    || tag.eq_ignore_ascii_case("script")
+                    || tag.eq_ignore_ascii_case("link")
+                    || tag.eq_ignore_ascii_case("noscript")
+                    || tag.eq_ignore_ascii_case("base")
+                    || tag.eq_ignore_ascii_case("template")
             });
             if is_non_visual {
                 computed_style.display = DisplayType::None;
@@ -140,19 +146,23 @@ impl IrBuilder {
                 }
             }
 
-            // Detect text direction from dir attribute (case-insensitive)
+            // Detect text direction from dir attribute (zero-allocation case-insensitive)
             let text_direction = html_node.element.as_ref().and_then(|element| {
                 element.get_attribute("dir").and_then(|dir| {
-                    match dir.trim().to_ascii_lowercase().as_str() {
-                        "ltr" => Some(TextDirection::Ltr),
-                        "rtl" => Some(TextDirection::Rtl),
-                        "auto" => Some(TextDirection::Auto),
-                        _ => None,
+                    let trimmed = dir.trim();
+                    if trimmed.eq_ignore_ascii_case("ltr") {
+                        Some(TextDirection::Ltr)
+                    } else if trimmed.eq_ignore_ascii_case("rtl") {
+                        Some(TextDirection::Rtl)
+                    } else if trimmed.eq_ignore_ascii_case("auto") {
+                        Some(TextDirection::Auto)
+                    } else {
+                        None
                     }
                 })
             });
 
-            // Extract DOM event handler attributes (onclick, onchange, onsubmit, etc.)
+            // Extract DOM event handler attributes (fast-path skip non-`on*` attrs with zero allocs)
             let events: Vec<EventHandler> = html_node
                 .element
                 .as_ref()
@@ -161,14 +171,19 @@ impl IrBuilder {
                         .attributes
                         .iter()
                         .filter_map(|attr| {
-                            let name_lower = attr.name.as_str().to_ascii_lowercase();
-                            let event_name = name_lower.strip_prefix("on")?;
-                            if event_name.is_empty() {
+                            let bytes = attr.name.as_bytes();
+                            if bytes.len() <= 2 || !bytes[..2].eq_ignore_ascii_case(b"on") {
                                 return None;
                             }
+                            let rest = &attr.name.as_str()[2..];
+                            let event_type = if rest.bytes().any(|b| b.is_ascii_uppercase()) {
+                                SmolStr::new(rest.to_ascii_lowercase())
+                            } else {
+                                SmolStr::new(rest)
+                            };
                             let trimmed_val = attr.value.trim();
                             Some(EventHandler {
-                                event_type: SmolStr::new(event_name),
+                                event_type,
                                 source_span: html_node.id,
                                 js_binding: if trimmed_val.is_empty() {
                                     None
