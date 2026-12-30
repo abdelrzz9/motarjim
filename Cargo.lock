@@ -1173,6 +1173,7 @@ name = "motarjim-diag"
 version = "0.1.0"
 dependencies = [
  "motarjim-errors",
+ "motarjim-source",
  "motarjim-span",
  "proptest",
  "serde",
@@ -1445,6 +1446,7 @@ dependencies = [
  "motarjim-fs",
  "motarjim-incremental",
  "motarjim-profiling",
+ "motarjim-source",
  "motarjim-span",
 ]
 

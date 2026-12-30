@@ -31,4 +31,5 @@ pub mod emitter;
 pub use motarjim_errors::code::DiagnosticCode;
 pub use motarjim_errors::diagnostic::{Diagnostic, DiagnosticBag};
 pub use motarjim_errors::severity::Severity;
-pub use motarjim_span::{SourceFile, SourceLocation, SourceSpan};
+pub use motarjim_source::SourceFile;
+pub use motarjim_span::{SourceLocation, SourceSpan};
