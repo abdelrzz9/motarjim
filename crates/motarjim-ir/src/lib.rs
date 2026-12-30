@@ -24,6 +24,9 @@ use motarjim_ast_html::{
 use motarjim_diag::DiagnosticBag;
 use smol_str::SmolStr;
 
+/// Generational typed arena for IR nodes.
+pub mod arena;
+
 /// Builds an [`IrTree`] from a styled HTML document.
 mod builder;
 pub use builder::*;

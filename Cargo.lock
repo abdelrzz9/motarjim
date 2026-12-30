@@ -1327,8 +1327,7 @@ dependencies = [
  "motarjim-ast-html",
  "motarjim-ast-ir",
  "motarjim-diag",
- "motarjim-selectors",
- "motarjim-span",
+ "serde",
  "smallvec",
  "smol_str",
 ]
