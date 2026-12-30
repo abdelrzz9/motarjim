@@ -1449,6 +1449,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "motarjim-source"
+version = "0.1.0"
+dependencies = [
+ "motarjim-span",
+ "serde",
+]
+
+[[package]]
 name = "motarjim-span"
 version = "0.1.0"
 dependencies = [

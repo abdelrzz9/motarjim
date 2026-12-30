@@ -9,6 +9,7 @@ members = [
     "crates/motarjim-diag",
     "crates/motarjim-errors",
     "crates/motarjim-span",
+    "crates/motarjim-source",
     "crates/motarjim-lexer",
     "crates/motarjim-html",
     "crates/motarjim-parser",
@@ -74,6 +75,7 @@ motarjim-ast-ir = { path = "crates/motarjim-ast-ir", version = "0.1.0" }
 motarjim-errors = { path = "crates/motarjim-errors", version = "0.1.0" }
 motarjim-session = { path = "crates/motarjim-session", version = "0.1.0" }
 motarjim-span = { path = "crates/motarjim-span", version = "0.1.0" }
+motarjim-source = { path = "crates/motarjim-source", version = "0.1.0" }
 wasm-bindgen = "0.2"
 js-sys = "0.3"
 
