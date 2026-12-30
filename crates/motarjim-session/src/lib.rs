@@ -24,9 +24,7 @@
 //! assert!(!session.has_errors());
 //! ```
 
-mod source_map;
-
-pub use source_map::SourceMap;
+pub use motarjim_source::{FileId, LineCol, LineColUtf16, LineIndex, SourceFile, SourceMap};
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -37,7 +35,6 @@ use motarjim_diag::{Diagnostic, DiagnosticBag};
 use motarjim_fs::FileSystem;
 use motarjim_incremental::IncrementalEngine;
 use motarjim_profiling::{PhaseTimer, ProfilingSession};
-use motarjim_span::SourceFile;
 
 /// Error returned when a cancelled operation is detected.
 ///

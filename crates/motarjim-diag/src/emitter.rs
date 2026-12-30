@@ -1,7 +1,7 @@
 use std::fmt::Write;
 
 use crate::{Diagnostic, DiagnosticBag, Severity};
-use motarjim_span::SourceFile;
+use motarjim_source::SourceFile;
 
 /// Emits diagnostics to the terminal with optional colored output.
 ///
@@ -111,7 +111,8 @@ impl Default for DiagnosticEmitter {
 mod tests {
     use super::*;
     use crate::codes;
-    use motarjim_span::{SourceFile, SourceLocation, SourceSpan};
+    use motarjim_source::SourceFile;
+    use motarjim_span::{SourceLocation, SourceSpan};
 
     #[test]
     fn test_emit_to_string_basic() {

@@ -50,6 +50,7 @@ jobs:
           set -e
           # Foundation crates (no path deps on other workspace crates)
           cargo publish -p motarjim-span
+          cargo publish -p motarjim-source
           cargo publish -p motarjim-errors
           cargo publish -p motarjim-profiling
           cargo publish -p motarjim-fs

@@ -1,0 +1,18 @@
+[package]
+name = "motarjim-source"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Source file management, SourceMap, LineIndex, and UTF-8/UTF-16 conversions for Motarjim"
+
+[dependencies]
+motarjim-span = { workspace = true }
+serde = { workspace = true, optional = true }
+
+[features]
+default = []
+serialize = ["serde", "motarjim-span/serialize"]
+
+[lints]
+workspace = true
