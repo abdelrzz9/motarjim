@@ -1,7 +1,7 @@
 use super::*;
 
-use motarjim_ast::Attribute;
-use motarjim_ast_ir::BreakpointRange;
+use crate::hir::BreakpointRange;
+use motarjim_ast_html::Attribute;
 use smallvec::SmallVec;
 use std::collections::HashMap;
 

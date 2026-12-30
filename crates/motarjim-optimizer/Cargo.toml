@@ -9,6 +9,7 @@ description = "Optimization passes for Motarjim compiler IR"
 motarjim-diag = { workspace = true }
 motarjim-ast = { workspace = true }
 motarjim-ast-html = { workspace = true }
+motarjim-ir = { workspace = true }
 motarjim-span = { workspace = true }
 smallvec = { workspace = true }
 rayon = { workspace = true }

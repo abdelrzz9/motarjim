@@ -33,7 +33,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
 use motarjim_ast::css::CssStylesheet;
-use motarjim_ast::ir::IrTree;
+use motarjim_ir::IrTree;
 use motarjim_ast::{ComputedStyle, Document, NodeId, StyledDocument, StyledNode};
 use motarjim_diag::{Diagnostic, DiagnosticBag, Severity};
 use rayon::prelude::*;

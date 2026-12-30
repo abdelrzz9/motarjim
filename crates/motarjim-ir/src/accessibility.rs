@@ -149,7 +149,7 @@ impl Default for AccessibilityInferrer {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use motarjim_ast::Attribute;
+    use motarjim_ast_html::Attribute;
     use smallvec::SmallVec;
 
     fn make_html_node(id: u32, tag_name: &str, attrs: &[(&str, &str)]) -> HtmlNode {

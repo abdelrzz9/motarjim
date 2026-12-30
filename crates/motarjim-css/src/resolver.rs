@@ -204,8 +204,8 @@ impl StyleResolver {
     /// Walks the stylesheet tree, extracts `min-width` and `max-width` conditions
     /// from `@media` rules, and returns deduplicated [`BreakpointRange`] values.
     #[must_use]
-    pub fn collect_breakpoints(&self) -> Vec<motarjim_ast_ir::BreakpointRange> {
-        let mut breakpoints: Vec<motarjim_ast_ir::BreakpointRange> = Vec::new();
+    pub fn collect_breakpoints(&self) -> Vec<motarjim_ir::BreakpointRange> {
+        let mut breakpoints: Vec<motarjim_ir::BreakpointRange> = Vec::new();
         for sheet in &self.stylesheets {
             for rule in &sheet.rules {
                 Self::collect_breakpoints_from_rule(rule, &mut breakpoints);
@@ -216,7 +216,7 @@ impl StyleResolver {
 
     fn collect_breakpoints_from_rule(
         rule: &CssRule,
-        breakpoints: &mut Vec<motarjim_ast_ir::BreakpointRange>,
+        breakpoints: &mut Vec<motarjim_ir::BreakpointRange>,
     ) {
         match rule {
             CssRule::Media(media_rule) => {
@@ -240,7 +240,7 @@ impl StyleResolver {
     }
 
     /// Extract a [`BreakpointRange`] from a media query's conditions.
-    fn extract_breakpoint_range(query: &MediaQuery) -> Option<motarjim_ast_ir::BreakpointRange> {
+    fn extract_breakpoint_range(query: &MediaQuery) -> Option<motarjim_ir::BreakpointRange> {
         let mut min_width: Option<u32> = None;
         let mut max_width: Option<u32> = None;
 
@@ -293,7 +293,7 @@ impl StyleResolver {
         }
 
         if min_width.is_some() || max_width.is_some() {
-            Some(motarjim_ast_ir::BreakpointRange::new(min_width, max_width))
+            Some(motarjim_ir::BreakpointRange::new(min_width, max_width))
         } else {
             None
         }

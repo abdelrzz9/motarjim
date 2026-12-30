@@ -7,7 +7,7 @@
 //!
 //! This module is gated behind the `plugin-system` feature flag.
 
-use motarjim_ast::ir::IrTree;
+use motarjim_ir::IrTree;
 use motarjim_diag::Diagnostic;
 
 /// Options passed to generators when generating platform code.
@@ -25,7 +25,7 @@ pub struct GenerateOptions {
 ///
 /// ```rust
 /// # use motarjim_driver::plugin::{Generator, GenerateOptions};
-/// # use motarjim_ast::ir::IrTree;
+/// # use motarjim_ir::IrTree;
 /// # use motarjim_diag::Diagnostic;
 /// struct MyGenerator;
 ///
@@ -233,7 +233,7 @@ pub fn register_builtin_generators(registry: &mut GeneratorRegistry) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use motarjim_ast::ir::{IrNode, IrTree, LayoutIr, SemanticIr, TargetIr};
+    use motarjim_ir::{IrNode, IrTree, LayoutIr, SemanticIr, TargetIr};
     use motarjim_ast::NodeId;
     use motarjim_ast_html::ComputedStyle;
     use smol_str::SmolStr;

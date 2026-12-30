@@ -28,7 +28,7 @@
 //! ```
 
 use motarjim_ast::css::CssStylesheet;
-use motarjim_ast::ir::IrTree;
+use motarjim_ir::IrTree;
 use motarjim_ast::{Document, SemanticDocument, StyledDocument};
 use motarjim_diag::Diagnostic;
 

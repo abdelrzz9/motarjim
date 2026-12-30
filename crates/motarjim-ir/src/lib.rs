@@ -16,13 +16,26 @@
 #![warn(clippy::all)]
 #![allow(clippy::pedantic, clippy::nursery)]
 
-use motarjim_ast::ir::{HintType, IrNode, IrTree, LayoutIr, SemanticIr, TargetHint, TargetIr};
-use motarjim_ast::{Document, Element, HtmlNode, NodeId, NodeType};
 use motarjim_ast_html::{
-    AccessibilityInfo, ComputedStyle, DisplayType, FlexDirection, Overflow, PositionType,
+    AccessibilityInfo, ComputedStyle, DisplayType, Document, Element, FlexDirection, HtmlNode,
+    NodeId, NodeType, Overflow, PositionType,
 };
 use motarjim_diag::DiagnosticBag;
 use smol_str::SmolStr;
+
+/// Generational typed arena for IR nodes.
+pub mod arena;
+/// High-Level Intermediate Representation (HIR) types.
+pub mod hir;
+/// Low-Level Intermediate Representation (LIR) types and lowering.
+pub mod lir;
+/// Mid-Level Intermediate Representation (MIR) types and lowering.
+pub mod mir;
+
+pub use hir::{
+    BreakpointCategory, BreakpointRange, EventHandler, HintType, IrNode, IrTree, LayoutIr,
+    ResponsiveVariant, SemanticIr, TargetHint, TargetIr, TextDirection,
+};
 
 /// Builds an [`IrTree`] from a styled HTML document.
 mod builder;
@@ -39,8 +52,11 @@ pub use responsive::*;
 /// Accessibility metadata inference for IR nodes.
 mod accessibility;
 pub use accessibility::*;
-/// Structural validation for IR trees.
-mod validator;
-pub use validator::*;
+/// Structural validation for IR trees and MIR modules.
+pub mod validate;
+pub use validate::*;
+/// Visitor traits and tree walkers for HIR and MIR.
+pub mod visitor;
+pub use visitor::{walk_ir_tree, walk_ir_tree_mut, walk_mir_module, IrVisitor, IrVisitorMut, MirVisitor};
 #[cfg(test)]
 mod tests;

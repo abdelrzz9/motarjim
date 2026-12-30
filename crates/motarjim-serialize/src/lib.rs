@@ -12,7 +12,7 @@
 //!
 //! ```rust
 //! use motarjim_serialize::ir_json;
-//! use motarjim_ast::ir::IrTree;
+//! use motarjim_ir::IrTree;
 //! use motarjim_ast::NodeId;
 //!
 //! let tree = IrTree {
@@ -26,7 +26,7 @@
 
 /// JSON serialization for the IR tree.
 pub mod ir_json {
-    use motarjim_ast::ir::{IrNode, IrTree};
+    use motarjim_ir::{IrNode, IrTree};
 
     /// Serializes an `IrTree` to a JSON string.
     ///
@@ -119,7 +119,7 @@ pub mod config_json {
 
 /// Binary serialization helpers (MessagePack-like compact format).
 pub mod binary {
-    use motarjim_ast::ir::IrTree;
+    use motarjim_ir::IrTree;
 
     /// Serializes an `IrTree` to a compact binary format.
     ///
@@ -144,7 +144,7 @@ pub mod binary {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use motarjim_ast::ir::{IrNode, IrTree, LayoutIr, SemanticIr, TargetIr};
+    use motarjim_ir::{IrNode, IrTree, LayoutIr, SemanticIr, TargetIr};
     use motarjim_ast::NodeId;
     use motarjim_ast_html::ComputedStyle;
 

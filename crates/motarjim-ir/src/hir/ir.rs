@@ -24,7 +24,7 @@ pub struct IrNode {
     /// The text content of this node, if it is a text node.
     pub text: Option<String>,
     /// Responsive variants that apply to this node.
-    pub responsive: Vec<crate::layout::ResponsiveVariant>,
+    pub responsive: Vec<super::layout::ResponsiveVariant>,
     /// Event handlers attached to this node (e.g., onclick, onchange).
     pub events: Vec<EventHandler>,
     /// Inherited text direction (ltr/rtl/auto).

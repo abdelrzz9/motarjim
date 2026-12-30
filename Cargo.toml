@@ -5,7 +5,6 @@ members = [
     "crates/motarjim-ast",
     "crates/motarjim-ast-html",
     "crates/motarjim-ast-css",
-    "crates/motarjim-ast-ir",
     "crates/motarjim-diag",
     "crates/motarjim-errors",
     "crates/motarjim-span",
@@ -71,7 +70,6 @@ motarjim-wasm = { path = "crates/motarjim-wasm", version = "0.1.0" }
 motarjim-html = { path = "crates/motarjim-html", version = "0.1.0" }
 motarjim-ast-html = { path = "crates/motarjim-ast-html", version = "0.1.0" }
 motarjim-ast-css = { path = "crates/motarjim-ast-css", version = "0.1.0" }
-motarjim-ast-ir = { path = "crates/motarjim-ast-ir", version = "0.1.0" }
 motarjim-errors = { path = "crates/motarjim-errors", version = "0.1.0" }
 motarjim-session = { path = "crates/motarjim-session", version = "0.1.0" }
 motarjim-span = { path = "crates/motarjim-span", version = "0.1.0" }

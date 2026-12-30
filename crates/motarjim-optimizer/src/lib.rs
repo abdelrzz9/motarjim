@@ -14,7 +14,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::Arc;
 use std::time::Instant;
 
-use motarjim_ast::ir::{IrNode, IrTree, SemanticIr, TargetIr};
+use motarjim_ir::{IrNode, IrTree, SemanticIr, TargetIr};
 use motarjim_ast::NodeId;
 use motarjim_ast_html::{Border, ComputedStyle, DisplayType, EdgeValues};
 use motarjim_diag::Diagnostic;
